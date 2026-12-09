@@ -94,7 +94,7 @@ public sealed class PrefabRenderer : IPrefabRenderer
 
         using (diagnostics.MeasurePhase("PrefabRenderer.Render.EnsureBindings"))
         {
-            context.EnsureBindings(document.BindingKeys);
+            context.EnsureBindings(document);
         }
 
         var token = options?.CancellationToken ?? default;
