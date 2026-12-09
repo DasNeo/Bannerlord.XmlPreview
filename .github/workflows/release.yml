@@ -234,10 +234,12 @@ jobs:
           $expected = (Get-Content -LiteralPath "$archive.sha256" -Raw).Trim()
           if ($expected -ne "$actual  $name") { throw "Checksum mismatch for $name." }
           $version = $env:RELEASE_TAG.Substring(1)
-          $runtime = if ($env:VARIANT -eq 'self-contained') {
-            'Includes the .NET desktop runtime.'
+          if ($env:VARIANT -eq 'self-contained') {
+            $label = 'Runtime Included'
+            $runtime = 'Includes the .NET desktop runtime.'
           } else {
-            'Requires the .NET 10 Desktop Runtime x64.'
+            $label = 'Runtime Required'
+            $runtime = 'Requires the .NET 10 Desktop Runtime x64.'
           }
           $stage = if ($env:IS_PRERELEASE -eq 'true') { 'Preview build' } else { 'Release' }
           $description = "$stage $($env:RELEASE_TAG) for Windows x64 ($($env:VARIANT)). $runtime " +
@@ -245,7 +247,7 @@ jobs:
             "Built from commit $($env:GITHUB_SHA.Substring(0, 12))."
           "file=$((Resolve-Path -LiteralPath $archive).Path)" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
-          "display_name=Bannerlord.XmlPreview $version ($($env:VARIANT))" >> $env:GITHUB_OUTPUT
+          "display_name=Bannerlord.XmlPreview V$version $label" >> $env:GITHUB_OUTPUT
           "description=$description" >> $env:GITHUB_OUTPUT
 
       - name: Upload to Nexus Mods

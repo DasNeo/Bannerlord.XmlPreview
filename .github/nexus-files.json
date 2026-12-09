@@ -1,3 +1,6 @@
 {
-  "files": {}
+  "files": {
+    "self-contained": { "file_id": 8217930, "update_mod_version": true },
+    "framework-dependent": { "file_id": 8217912 }
+  }
 }

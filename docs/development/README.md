@@ -55,7 +55,7 @@ One-time setup:
 
    `category` defaults to `main`. Set `update_mod_version` to `true` on one variant at most, because the mod page has only one version field.
 
-After the GitHub release is created, the `nexus-target` job reads the mapping from the default branch. If no variant is mapped, nothing is uploaded and no approval is requested. Each mapped variant has its own `nexus` job, and each one waits for approval. Once approved, the job checks the ZIP from this run against its SHA-256 checksum. It then uploads the ZIP as a new version of the mapped file and archives the previous version. The Nexus version is the tag without the `v`, for example `0.1.0-preview.1`. Prereleases are mirrored too, so reject the approval if a build should stay on GitHub only. Only the approved job sees the API key, and that job has read-only repository access.
+After the GitHub release is created, the `nexus-target` job reads the mapping from the default branch. If no variant is mapped, nothing is uploaded and no approval is requested. Each mapped variant has its own `nexus` job, and each one waits for approval. Once approved, the job checks the ZIP from this run against its SHA-256 checksum. It then uploads the ZIP as a new version of the mapped file and archives the previous version. The Nexus version is the tag without the `v`, for example `0.1.0-preview.1`. The display name is `Bannerlord.XmlPreview V<version> Runtime Included` for the self-contained package and `... Runtime Required` for the framework-dependent one. Prereleases are mirrored too, so reject the approval if a build should stay on GitHub only. Only the approved job sees the API key, and that job has read-only repository access.
 
 ## Technical regression
 
