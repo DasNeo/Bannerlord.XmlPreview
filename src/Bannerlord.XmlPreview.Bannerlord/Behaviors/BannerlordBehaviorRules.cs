@@ -42,7 +42,7 @@ public static partial class BannerlordBehaviorRules
         Add("radial", BehaviorPhase.PrepareLayout, new(TrustedBaseType: "CircleLoadingAnimWidget"), new Intent(LayoutIntent.RadialChildren));
         Add("scroll.handle", BehaviorPhase.PrepareLayout, new(Capability: "scroll-handle"), new Intent(LayoutIntent.ScrollHandle));
         Add("fill", BehaviorPhase.PrepareLayout, new(Attribute: "FillWidget"), new Intent(LayoutIntent.Fill));
-        Add("sort", BehaviorPhase.PrepareLayout, new(Attribute: "SortVisualWidget"), new SortPresentation());
+        Add("sort", BehaviorPhase.Describe, new(Attribute: "SortVisualWidget"), new SortPresentation());
         Add("slider.connections", BehaviorPhase.Connect, new(TrustedBaseType: "SliderWidget"), new Connections([("Handle", ConnectionRequirement.Optional), ("Filler", ConnectionRequirement.Optional)]));
         Add("slider.range", BehaviorPhase.PrepareLayout, new(TrustedBaseType: "SliderWidget"), new RangeValue());
         Add("editable.instantiate", BehaviorPhase.Instantiate, new(TrustedBaseType: "EditableTextWidget"), new TextEntry());
@@ -63,15 +63,16 @@ public static partial class BannerlordBehaviorRules
         // Scroll handling consumes final handle placement rather than being overwritten by it.
         var handle = new RuleId("bannerlord.scroll.handle");
         rules = rules.Select(r => r.Id.Value == "bannerlord.scroll.layout" ? r with { After = [handle] } : r).ToList();
-        rules = rules.Select(r => r.Id.Value is "bannerlord.inventory.tuple" or "bannerlord.inventory.value" or "bannerlord.state.boolean"
+        rules = rules.Select(r => r.Id.Value is "bannerlord.inventory.tuple" or "bannerlord.inventory.value" or "bannerlord.state.boolean" or "bannerlord.sort"
             ? r with { Before = [new("bannerlord.state.describe")] } : r).ToList();
         return rules.ToImmutableArray();
     }
 
     private static string Value(BehaviorInput input, string key, string fallback = "") => input.Values.GetValueOrDefault(key, fallback);
-    private static bool Boolean(BehaviorInput input, string key, bool fallback = false)
+    private static bool Boolean(BehaviorInput input, string key, bool fallback = false) => Boolean(input.Values, key, fallback);
+    private static bool Boolean(IReadOnlyDictionary<string, string> values, string key, bool fallback = false)
     {
-        var value = Value(input, key).Trim();
+        var value = values.GetValueOrDefault(key, "").Trim();
         if (bool.TryParse(value, out var boolean)) return boolean;
         if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number)) return number != 0;
         return value.ToLowerInvariant() switch { "yes" or "on" or "visible" or "enabled" => true, "no" or "off" or "hidden" or "collapsed" or "disabled" => false, _ => fallback };
@@ -80,11 +81,29 @@ public static partial class BannerlordBehaviorRules
     private static double? Number(BehaviorInput input, string key) => double.TryParse(Value(input, key), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
     private sealed class PreviewState : IBehaviorHandler
     {
-        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input)
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ImmutableDictionary<WidgetId, ImmutableArray<WidgetId>>, Dictionary<WidgetId, WidgetId>> Parents = new();
+
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
+            [new DescriptionContribution("Preview.State", Resolve(input, input.Widget.Id, input.Values))];
+
+        // Gauntlet's SetState passes a widget's state to its children when UpdateChildrenStates is set.
+        // Only a non-Default parent state is passed on, so a child's own explicit state survives a resting parent.
+        private static string Resolve(BehaviorInput input, WidgetId id, ImmutableDictionary<string, string> values)
         {
-            var state = Value(input, "CurrentState");
-            if (string.IsNullOrWhiteSpace(state)) state = Boolean(input, "IsDisabled") || !Boolean(input, "IsEnabled", true) ? "Disabled" : Boolean(input, "IsPressed") ? "Pressed" : Boolean(input, "IsHovered") ? "Hovered" : Boolean(input, "IsSelected") ? "Selected" : "Default";
-            return [new DescriptionContribution("Preview.State", state)];
+            var parents = Parents.GetValue(input.Children, children =>
+                children.SelectMany(p => p.Value.Select(child => (Child: child, Parent: p.Key))).ToDictionary(p => p.Child, p => p.Parent));
+            if (parents.TryGetValue(id, out var parent) && input.RunValues.TryGetValue(parent, out var parentValues) &&
+                Boolean(parentValues, "UpdateChildrenStates") && Resolve(input, parent, parentValues) is var inherited && inherited != "Default")
+                return inherited;
+            return OwnState(values);
+        }
+
+        private static string OwnState(ImmutableDictionary<string, string> values)
+        {
+            var state = values.GetValueOrDefault("CurrentState", "");
+            if (!string.IsNullOrWhiteSpace(state)) return state;
+            return Boolean(values, "IsDisabled") || !Boolean(values, "IsEnabled", true) ? "Disabled" : Boolean(values, "IsPressed") ? "Pressed"
+                : Boolean(values, "IsHovered") ? "Hovered" : Boolean(values, "IsSelected") ? "Selected" : "Default";
         }
     }
     private sealed class BooleanState : IBehaviorHandler
@@ -236,14 +255,24 @@ public static partial class BannerlordBehaviorRules
             _intent == LayoutIntent.TargetState && (input.Widget.Type == "BoolStateChangerWidget" || input.Widget.TrustedBaseTypes.Contains("BoolStateChangerWidget"))
                 ? [] : [new LayoutContribution(_intent, Value: _intent == LayoutIntent.Fill && input.Widget.Type.Contains("Vertical", StringComparison.Ordinal) ? "Vertical" : null)];
     }
+    /// <summary>SortButtonWidget puts its SortVisualWidget into the brush state for CampaignUIHelper.SortState.</summary>
     private sealed class SortPresentation : IBehaviorHandler
     {
-        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input)
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
+            Reference(input, "SortVisualWidget") is { } visual
+                ? [new DescriptionContribution("CurrentState", VisualState(Value(input, "SortState")), Target: visual)]
+                : [];
+
+        /// <summary>0 = Default, 1 = Ascending, 2 = Descending. Text values are matched as a fallback.</summary>
+        internal static string VisualState(string sortState)
         {
-            var state = Value(input, "SortState").Trim();
-            var selected = Value(input, "IsSelected", string.IsNullOrEmpty(state) ? "false" : "true").Equals("true", StringComparison.OrdinalIgnoreCase);
-            var direction = !selected && state.Length == 0 ? "Hidden" : state.Contains("desc", StringComparison.OrdinalIgnoreCase) || state.Contains("down", StringComparison.OrdinalIgnoreCase) || state.Contains("high", StringComparison.OrdinalIgnoreCase) ? "Descending" : "Ascending";
-            return [new LayoutContribution(LayoutIntent.SortIndicator, Target: Reference(input, "SortVisualWidget"), Value: direction)];
+            var state = sortState.Trim();
+            if (int.TryParse(state, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))
+                return number switch { 1 => "Ascending", 2 => "Descending", _ => "Default" };
+            if (state.Length == 0 || state.Equals("Default", StringComparison.OrdinalIgnoreCase) || state.Equals("None", StringComparison.OrdinalIgnoreCase))
+                return "Default";
+            return state.Contains("desc", StringComparison.OrdinalIgnoreCase) || state.Contains("down", StringComparison.OrdinalIgnoreCase) ||
+                state.Contains("high", StringComparison.OrdinalIgnoreCase) ? "Descending" : "Ascending";
         }
     }
     private sealed class RangeValue : IBehaviorHandler

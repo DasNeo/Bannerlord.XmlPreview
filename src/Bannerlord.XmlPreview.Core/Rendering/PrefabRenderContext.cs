@@ -915,22 +915,6 @@ public sealed partial class PrefabRenderContext
         }
     }
 
-    private void MaterializeSortIndicator(RenderedWidgetRegistration widget, string state)
-    {
-        if (!TryResolveReferencedWidget(widget.Attributes, "SortVisualWidget", out var sortVisual))
-        {
-            return;
-        }
-
-        var showArrow = state != "Hidden";
-        sortVisual.Element.Visibility = showArrow ? Visibility.Visible : Visibility.Collapsed;
-        sortVisual.Element.Opacity = showArrow ? 1d : 0.35;
-        sortVisual.Element.RenderTransformOrigin = new Point(0.5, 0.5);
-
-        var isDescending = state == "Descending";
-        sortVisual.Element.RenderTransform = new RotateTransform(isDescending ? 180d : 0d);
-    }
-
     private void MaterializeTargetState(RenderedWidgetRegistration widget)
     {
         if (!TryResolveReferencedWidget(widget.Attributes, "TargetWidget", out var targetWidget))
@@ -1718,7 +1702,6 @@ public sealed partial class PrefabRenderContext
                         case LayoutIntent.RadialChildren: MaterializeRadialChildren(widget); break;
                         case LayoutIntent.ScrollHandle: MaterializeScrollHandle(widget); break;
                         case LayoutIntent.Fill: MaterializeFill(widget, layout.Value == "Vertical"); break;
-                        case LayoutIntent.SortIndicator: MaterializeSortIndicator(widget, layout.Value ?? "Hidden"); break;
                         case LayoutIntent.TargetState: MaterializeTargetState(widget); break;
                         case LayoutIntent.DelayedState: MaterializeDelayedState(widget); break;
                         case LayoutIntent.SliderFill: MaterializeSliderFill(widget); break;

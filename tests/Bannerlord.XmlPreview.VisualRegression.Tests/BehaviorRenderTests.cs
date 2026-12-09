@@ -264,18 +264,51 @@ public sealed class BehaviorRenderTests
             return 0;
         });
     }
-    [Fact] public void SortAndToggleUseScenarioState()
+    [Theory]
+    [InlineData("0", "Default")]
+    [InlineData("1", "Ascending")]
+    [InlineData("2", "Descending")]
+    [InlineData("", "Default")]
+    [InlineData("descending", "Descending")]
+    [InlineData("ascending", "Ascending")]
+    public void SortStateSetsTheSortVisualBrushState(string sortState, string expected)
     {
         SnapshotCaptureTests.Sta(() =>
         {
             var arrow = new WidgetNode(Attributes("Widget > Widget[Id=arrow]", ("Id", "arrow")), []);
-            var sort = new WidgetNode(Attributes("Widget > Widget[Id=sort]", ("Id", "sort"), ("SortState", "descending"), ("SortVisualWidget", "..\\arrow")), []);
+            var sort = new WidgetNode(Attributes("Widget > Widget[Id=sort]", ("Id", "sort"), ("SortState", sortState), ("IsSelected", sortState is "0" or "" ? "false" : "true"), ("SortVisualWidget", "..\\arrow")), []);
             var toggle = new WidgetNode("ToggleButtonWidget", Attributes("Widget > ToggleButtonWidget[Id=toggle]", ("Id", "toggle"), ("IsSelected", "true")), []);
             var root = SnapshotCaptureTests.Renderer(new SnapshotCaptureTests.EmptyData(), new BannerlordBehaviorRuleProvider()).Render(Document(new WidgetNode(Attributes("Widget"), [arrow, sort, toggle])), new PreviewDiagnostics(), Options());
             var renderedArrow = Assert.Single(Elements(root), e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == "arrow");
-            Assert.Equal(180, Assert.IsType<RotateTransform>(renderedArrow.RenderTransform).Angle);
+            Assert.Equal(expected, PreviewElementDebugProperties.GetPreviewState(renderedArrow) ?? "Default");
+            // The arrow's own brush styles draw it; the preview no longer fakes it with rotation or opacity.
+            Assert.True(renderedArrow.RenderTransform is not RotateTransform);
+            Assert.Equal(1, renderedArrow.Opacity);
             var renderedToggle = Assert.Single(Elements(root), e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == "toggle");
             Assert.Equal("Selected", PreviewElementDebugProperties.GetPreviewState(renderedToggle));
+            return 0;
+        });
+    }
+    [Theory]
+    [InlineData("true", "true", "Selected", "Default")]
+    [InlineData("true", "false", "Default", "Default")]
+    [InlineData("false", "true", "Default", "Default")]
+    public void UpdateChildrenStatesPassesANonDefaultStateToChildren(string updateChildren, string isSelected, string expectedChild, string expectedGrandchild)
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            const string button = "Widget > ButtonWidget[Id=button]";
+            var grandchild = new WidgetNode(Attributes(button + " > Widget[Id=label] > Widget[Id=icon]", ("Id", "icon")), []);
+            var child = new WidgetNode(Attributes(button + " > Widget[Id=label]", ("Id", "label")), [grandchild]);
+            var sibling = new WidgetNode(Attributes(button + " > Widget[Id=own]", ("Id", "own"), ("CurrentState", "Disabled")), []);
+            var parent = new ButtonWidgetNode("ButtonWidget", Attributes(button, ("Id", "button"), ("IsSelected", isSelected), ("UpdateChildrenStates", updateChildren)), [child, sibling]);
+            var root = SnapshotCaptureTests.Renderer(new SnapshotCaptureTests.EmptyData(), new BannerlordBehaviorRuleProvider()).Render(Document(new WidgetNode(Attributes("Widget"), [parent])), new PreviewDiagnostics(), Options());
+            string State(string id) => PreviewElementDebugProperties.GetPreviewState(Assert.Single(Elements(root),
+                e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == id)) ?? "Default";
+            Assert.Equal(expectedChild, State("label"));
+            // The label does not set UpdateChildrenStates itself, so its own children keep their state.
+            Assert.Equal(expectedGrandchild, State("icon"));
+            Assert.Equal(expectedChild == "Selected" ? "Selected" : "Disabled", State("own"));
             return 0;
         });
     }

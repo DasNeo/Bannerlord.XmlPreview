@@ -237,11 +237,14 @@ public sealed class HiddenSubtreeTests
         SnapshotCaptureTests.Sta(() =>
         {
             var calls = new List<string>();
+            // A positive fill change reveals the initially hidden ChangeWidget during layout.
             const string arrowPath = "Widget > Widget[Id=arrow]";
             var arrow = new WidgetNode(Attributes(arrowPath, ("Id", "arrow"), ("IsVisible", "false")),
                 [new ProbeNode(Attributes(arrowPath + " > Probe", ("Color", "#FF0000FF")), calls)]);
-            var sort = new WidgetNode(Attributes("Widget > sort", ("SortState", "descending"), ("SortVisualWidget", "..\\arrow")), []);
-            var document = Document(new WidgetNode(Attributes("Widget"), [arrow, sort]));
+            var fill = new WidgetNode(Attributes("Widget > Widget[Id=fill]", ("Id", "fill")), []);
+            var bar = new WidgetNode(Attributes("Widget > bar", ("FillWidget", "..\\fill"), ("ChangeWidget", "..\\arrow"),
+                ("MaxAmount", "10"), ("InitialAmount", "2"), ("CurrentAmount", "6")), []);
+            var document = Document(new WidgetNode(Attributes("Widget"), [arrow, fill, bar]));
             var renderer = Renderer(new BannerlordBehaviorRuleProvider());
             var strict = renderer.Render(document, new PreviewDiagnostics(), Options(false));
             var expected = WpfPreviewCapture.Capture(strict, new("reveal", 20, 10));

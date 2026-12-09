@@ -63,7 +63,7 @@ public sealed partial class PrefabRenderContext
             Protect(planned.Widget, planned.Contribution is InspectionContribution { KeyBounds: true });
             var changesVisibility = planned.Contribution is LayoutContribution
             {
-                Intent: LayoutIntent.Dropdown or LayoutIntent.ToggleSelection or LayoutIntent.SortIndicator or
+                Intent: LayoutIntent.Dropdown or LayoutIntent.ToggleSelection or
                     LayoutIntent.ScrollHandle or LayoutIntent.SliderFill or LayoutIntent.Fill
             };
             if (widgets.TryGetValue(planned.Widget, out var owner))
