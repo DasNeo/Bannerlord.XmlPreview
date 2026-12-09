@@ -51,6 +51,24 @@ public sealed class BehaviorGraphTests
     }
     [Theory] [InlineData(ConnectionRequirement.Required, null, "MissingRequiredConnection")] [InlineData(ConnectionRequirement.Optional, null, "MissingOptionalExplanation")] [InlineData((ConnectionRequirement)99, "reason", "UnknownRequirement")]
     public void InvalidConnectionsFail(ConnectionRequirement requirement, string? reason, string code) => Assert.Equal(code, Assert.Throws<BehaviorGraphException>(() => Plan(Rule("ref", BehaviorPhase.Connect, new ConnectionContribution("Source", null, requirement, reason)))).Error.Code);
+    [Fact] public void MissingOptionalExplanationsAreAllListedAsPasteableScenarioKeys()
+    {
+        BehaviorInput At(string id, string path) => Widget("ScrollablePanel", id) with { Widget = Widget("ScrollablePanel", id).Widget with { Path = path } };
+        var widgets = new[] { At("a", "Window > Widget > ScrollablePanel"), At("b", "Window > Widget > ScrollablePanel#2") }.ToImmutableArray();
+        var rule = new BehaviorRule(new("scroll"), BehaviorPhase.Connect, new(ExactType: "ScrollablePanel"), new Returns([
+            new ConnectionContribution("VerticalScrollbar", null, ConnectionRequirement.Optional),
+            new ConnectionContribution("HorizontalScrollbar", null, ConnectionRequirement.Optional)]));
+        var error = Assert.Throws<BehaviorGraphException>(() => new BehaviorGraph().Plan(widgets, [rule], cancellationToken: TestContext.Current.CancellationToken)).Error;
+        Assert.Equal("MissingOptionalExplanation", error.Code);
+        Assert.Contains("4 Optional Connections", error.Message);
+        Assert.Contains("\"OptionalConnectionExplanations\": {", error.Message);
+        foreach (var key in new[] { "Window > Widget > ScrollablePanel:VerticalScrollbar", "Window > Widget > ScrollablePanel:HorizontalScrollbar",
+            "Window > Widget > ScrollablePanel#2:VerticalScrollbar", "Window > Widget > ScrollablePanel#2:HorizontalScrollbar" })
+            Assert.Contains($"\"{key}\": \"<reason>\"", error.Message);
+        var json = error.Message[error.Message.IndexOf('{')..];
+        var parsed = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json)!;
+        Assert.Equal(4, parsed.Count);
+    }
     [Fact] public void OptionalConnectionAlwaysEmitsDiagnostic() => Assert.Contains("scenario omits source", Assert.Single(Plan(Rule("ref", BehaviorPhase.Connect, new ConnectionContribution("Source", null, ConnectionRequirement.Optional, "scenario omits source"))).Diagnostics));
     [Fact] public void HandlerFailuresAreStructured() => Assert.Equal("HandlerFailure", Assert.Throws<BehaviorGraphException>(() => new BehaviorGraph().Plan([Widget()], [new(new("broken"), BehaviorPhase.Describe, new(), new Throws())], cancellationToken: TestContext.Current.CancellationToken)).Error.Code);
     [Fact] public void CancellationDoesNotProduceAPlan() { using var c = new CancellationTokenSource(); c.Cancel(); Assert.Throws<OperationCanceledException>(() => new BehaviorGraph().Plan([Widget()], [], cancellationToken: c.Token)); }
