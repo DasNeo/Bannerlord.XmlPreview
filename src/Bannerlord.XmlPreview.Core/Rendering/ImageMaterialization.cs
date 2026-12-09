@@ -149,24 +149,36 @@ public sealed partial class PrefabRenderContext
     private static BitmapSource TintBitmap(BitmapSource source, string? tint)
     {
         var color = ParseBannerlordColor(tint);
-        if (color is not null)
+        return color is null ? source : TintBitmap(source, color.Value);
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<BitmapSource, System.Collections.Concurrent.ConcurrentDictionary<Color, BitmapSource>> TintedBitmaps = new();
+
+    /// <summary>Multiplies every pixel by <paramref name="color"/>, including alpha. Transparent pixels stay transparent.</summary>
+    internal static BitmapSource TintBitmap(BitmapSource source, Color color)
+    {
+        if (color == Colors.White) return source;
+        if (!source.IsFrozen) return CreateTintedBitmap(source, color);
+        return TintedBitmaps.GetValue(source, _ => new()).GetOrAdd(color, c => CreateTintedBitmap(source, c));
+    }
+
+    private static BitmapSource CreateTintedBitmap(BitmapSource source, Color color)
+    {
+        // Multiplication below operates on premultiplied channels, regardless of asset format.
+        if (source.Format != PixelFormats.Pbgra32)
+            source = new FormatConvertedBitmap(source, PixelFormats.Pbgra32, null, 0);
+        var pixels = new byte[checked(source.PixelWidth * source.PixelHeight * 4)];
+        source.CopyPixels(pixels, source.PixelWidth * 4, 0);
+        for (int i = 0; i < pixels.Length; i += 4)
         {
-            // Multiplication below operates on premultiplied channels, regardless of asset format.
-            if (source.Format != PixelFormats.Pbgra32)
-                source = new FormatConvertedBitmap(source, PixelFormats.Pbgra32, null, 0);
-            var pixels = new byte[checked(source.PixelWidth * source.PixelHeight * 4)];
-            source.CopyPixels(pixels, source.PixelWidth * 4, 0);
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                pixels[i] = (byte)(pixels[i] * color.Value.B * color.Value.A / 65025);
-                pixels[i + 1] = (byte)(pixels[i + 1] * color.Value.G * color.Value.A / 65025);
-                pixels[i + 2] = (byte)(pixels[i + 2] * color.Value.R * color.Value.A / 65025);
-                pixels[i + 3] = (byte)(pixels[i + 3] * color.Value.A / 255);
-            }
-            source = BitmapSource.Create(source.PixelWidth, source.PixelHeight, 96, 96, PixelFormats.Pbgra32, null, pixels, source.PixelWidth * 4);
-            source.Freeze();
+            pixels[i] = (byte)(pixels[i] * color.B * color.A / 65025);
+            pixels[i + 1] = (byte)(pixels[i + 1] * color.G * color.A / 65025);
+            pixels[i + 2] = (byte)(pixels[i + 2] * color.R * color.A / 65025);
+            pixels[i + 3] = (byte)(pixels[i + 3] * color.A / 255);
         }
-        return source;
+        var tinted = BitmapSource.Create(source.PixelWidth, source.PixelHeight, 96, 96, PixelFormats.Pbgra32, null, pixels, source.PixelWidth * 4);
+        tinted.Freeze();
+        return tinted;
     }
     private static BitmapSource MaskBitmap(ImageResolution mask)
     {

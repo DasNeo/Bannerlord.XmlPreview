@@ -3234,13 +3234,25 @@ public sealed partial class PrefabRenderContext
     private FrameworkElement? CreateBrushLayerSpriteVisual(BrushLayerDefinition layer, double width, double height)
     {
         var spriteDefinition = ResolveCatalogSprite(layer.SpriteName);
+        var tint = ResolveBrushLayerTint(layer);
         if (spriteDefinition?.IsNineRegion == true)
         {
-            return CreateSpriteVisual(layer.SpriteName, width, height);
+            return CreateSpriteVisual(layer.SpriteName, width, height, tint: tint);
         }
 
         var syntheticNineSlice = ResolveSyntheticBrushNineSlice(layer, spriteDefinition);
-        return CreateSpriteVisual(layer.SpriteName, width, height, syntheticNineSlice);
+        return CreateSpriteVisual(layer.SpriteName, width, height, syntheticNineSlice, tint);
+    }
+
+    // Gauntlet multiplies a brush layer's sprite by its Color, with ColorFactor scaling the RGB channels.
+    // AlphaFactor is applied once by the layer visual's Opacity, so it is not part of the tint.
+    private static Color? ResolveBrushLayerTint(BrushLayerDefinition layer)
+    {
+        var color = ParseBannerlordColor(layer.Color);
+        var factor = layer.ColorFactor ?? 1.0;
+        if (color is null && factor == 1.0) return null;
+        var tint = AdjustColor(color ?? Colors.White, factor, 1.0);
+        return tint == Colors.White ? null : tint;
     }
 
     private static Thickness? ResolveSyntheticBrushNineSlice(BrushLayerDefinition layer, SpriteDefinition? spriteDefinition)
@@ -3309,7 +3321,7 @@ public sealed partial class PrefabRenderContext
         };
     }
 
-    private FrameworkElement? CreateSpriteVisual(string? spriteName, double width, double height, Thickness? syntheticNineSlice = null)
+    private FrameworkElement? CreateSpriteVisual(string? spriteName, double width, double height, Thickness? syntheticNineSlice = null, Color? tint = null)
     {
         if (string.IsNullOrWhiteSpace(spriteName))
         {
@@ -3318,6 +3330,11 @@ public sealed partial class PrefabRenderContext
 
         var spriteDefinition = ResolveCatalogSprite(spriteName);
         var spriteImage = ResolveSpriteImage(spriteName);
+        if (tint is { } tintColor && spriteImage is BitmapSource untinted)
+        {
+            spriteImage = TintBitmap(untinted, tintColor);
+        }
+
         if (spriteImage is not BitmapSource bitmapSource)
         {
             return spriteImage is null
