@@ -77,6 +77,6 @@ Use a new output directory for every capture. The fresh metadata path has no `ma
 
 ## Inspect and diagnose
 
-Exit code 0 means capture completed, not that the design is correct. Exit code 1 needs investigation and can mean Partial capture; a PNG may still exist. Read `capture.json` for completion status and Diagnostics before making claims about the result. If capture failed before writing that file, inspect stderr and the supplied paths/metadata.
+Exit code 0 means capture completed, not that the design is correct. Exit code 1 needs investigation and can mean Partial capture; a PNG may still exist. The last stdout line summarizes the run, for example `Captured <prefab>: Partial (3 diagnostics, 2 unexplained); <run>`; unexplained diagnostics have no matching `ExpectedWarnings` entry. Run `capture --help` for every option and the `capture.json` layout. Read `capture.json` for completion status and Diagnostics before making claims about the result. If capture failed before writing that file, inspect stderr and the supplied paths/metadata.
 
 Open `actual.png` with the agent's image viewer and assess the requested layout. Read `structure.json` for the expanded widget hierarchy, `layout.json` for measured bounds, and `behavior-trace.json` when behavior needs investigation. A visible screenshot or successful process alone does not establish fidelity. Identify placeholders and unresolved warnings, and state what must be verified in game.
