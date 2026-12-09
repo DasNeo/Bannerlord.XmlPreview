@@ -1075,7 +1075,12 @@ public sealed partial class PrefabRenderContext
         }
 
         var viewportSize = Measure(clipRectWidget.Element, clipRectWidget.Attributes, clipRectWidget.ParentSize);
-        var contentSize = Measure(innerPanelWidget.Element, innerPanelWidget.Attributes, viewportSize);
+        // WPF clamps DesiredSize to the available size, so content measured against the viewport could
+        // never overflow it. CoverChildren axes are measured without a limit to get the real content length.
+        var contentMeasureSize = new Size(
+            UsesCoverChildren(innerPanelWidget.Attributes, "WidthSizePolicy") ? double.PositiveInfinity : viewportSize.Width,
+            UsesCoverChildren(innerPanelWidget.Attributes, "HeightSizePolicy") ? double.PositiveInfinity : viewportSize.Height);
+        var contentSize = Measure(innerPanelWidget.Element, innerPanelWidget.Attributes, contentMeasureSize);
         var contentMargin = innerPanelWidget.Element.Margin;
         var contentWidth = contentSize.Width + contentMargin.Left + contentMargin.Right;
         var contentHeight = contentSize.Height + contentMargin.Top + contentMargin.Bottom;
