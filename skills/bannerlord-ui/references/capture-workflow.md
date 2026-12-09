@@ -22,7 +22,7 @@ Copy [scenario-template.json](../assets/scenario-template.json) into the mod pro
 
 - `PrefabIdentity`: installation-relative path using forward slashes, not an absolute source path. Match the actual installed module and filename.
 - `Id`, `Scene`, `DataState`: describe this screen and data state.
-- `CaptureProfile`: requested dimensions and a descriptive Id. Supported settings are UI scale 1, English, sRGB, FullFrame, and an RGB background. Omitted settings use these defaults.
+- `CaptureProfile`: requested dimensions and a descriptive Id. Supported settings are English, sRGB, FullFrame, an RGB background, and an explicit `UiScale` from 0.25 to 4 (default 1). Omitted settings use these defaults. The renderer uses a logical viewport of `Width / UiScale` by `Height / UiScale`; output pixels and Key Bounds use the requested physical resolution. Record the effective scale used for comparison instead of inferring it from resolution alone.
 - `Bindings`: match XML names without the leading `@`. Values are strings, including `"true"` and `"false"`.
 - `Lists` and `WidgetStates`: use exact expanded widget paths from the widget tree or `structure.json`, not guessed XML paths. Each list item needs a unique stable `__key` string.
 
