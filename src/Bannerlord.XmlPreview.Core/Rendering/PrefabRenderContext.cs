@@ -3844,6 +3844,8 @@ public sealed partial class PrefabRenderContext
         double? dimension = policy switch
         {
             "Fixed" when suggestedSize > 0 => suggestedSize,
+            // An explicit Fixed size of 0 (e.g. an empty fill bar) is a real size; it must not fall back to the sprite's.
+            "Fixed" when HasAttribute(attributes, sizeKey) => 0,
             "StretchToParent" => Math.Max(0, parentSize - marginStart - marginEnd),
             "CoverChildren" => (double?)null,
             _ when suggestedSize > 0 => suggestedSize,

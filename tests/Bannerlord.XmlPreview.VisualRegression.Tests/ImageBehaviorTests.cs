@@ -197,6 +197,29 @@ public sealed class ImageBehaviorTests
     }
 
     [Theory]
+    [InlineData("Widget", "frame", "Sprite", 0, 6)]
+    [InlineData("Widget", "frame", "Sprite", 6, 0)]
+    [InlineData("Widget", "source", "Sprite", 0, 6)]
+    [InlineData("ImageWidget", "frame", "Sprite", 0, 6)]
+    [InlineData("ButtonWidget", "tinted|frame||||", "Brush", 0, 6)]
+    [InlineData("ButtonWidget", "tinted|frame||||", "Brush", 6, 0)]
+    public void ZeroSizedWidgetDrawsNoSprite(string type, string asset, string attribute, int width, int height)
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var attributes = new Dictionary<string, string> { [PrefabVisualTreeHelper.DebugWidgetPathAttributeName] = "Window > " + type,
+                ["WidthSizePolicy"] = "Fixed", ["HeightSizePolicy"] = "Fixed", [attribute] = asset,
+                ["SuggestedWidth"] = width.ToString(), ["SuggestedHeight"] = height.ToString() };
+            PrefabNode node = type == "ButtonWidget" ? new ButtonWidgetNode(type, attributes, []) : new WidgetNode(type, attributes, []);
+            var (root, diagnostics) = Render(new Images(), node, new Size(8, 8));
+            var pixels = WpfPreviewCapture.Capture(root, new("zero-size", 8, 8, Background: "#000000"));
+            Assert.All(pixels.Pixels, value => Assert.Equal(0, value));
+            Assert.Equal(RenderCompletionStatus.Complete, diagnostics.CompletionStatus);
+            return 0;
+        });
+    }
+
+    [Theory]
     [InlineData("Widget", 12, 8)]
     [InlineData("Widget", 8, 12)]
     [InlineData("Widget", 2, 2)]
