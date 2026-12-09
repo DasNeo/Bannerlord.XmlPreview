@@ -32,6 +32,31 @@ Choose one ZIP, extract it, and run `Bannerlord.XmlPreview.exe`. Each ZIP has a 
 
 Both ZIPs also include `Bannerlord.XmlPreview.VisualRegression.Cli.exe`, the [AI UI creation guide](../guides/create-ui-with-ai.md), and sample scenarios under `docs/images/previews/scenarios/`. The workflow publishes the desktop app and CLI into the same folder with the same version, runtime variant, and ReadyToRun setting; their shared dependencies and runtime are included once. It checks the CLI entry-point files and runs `--help` for both variants before archiving. The self-contained CLI needs no separately installed .NET runtime or SDK; the framework-dependent CLI uses .NET 10 Desktop Runtime x64.
 
+### Mirror releases to Nexus Mods
+
+**Create Release** can also upload each package to its own file on the Nexus Mods page. Each upload waits for approval. It uses the official [Nexus Mods upload action](https://github.com/Nexus-Mods/upload-action), which is still in beta and uses the v3 API.
+
+One-time setup:
+
+1. Create a Nexus Mods API key at <https://www.nexusmods.com/settings/api-keys>.
+2. In **Settings → Environments**, create an environment named `nexus`. Add yourself under **Required reviewers** and add the key as the environment secret `NEXUSMODS_API_KEY`. If you limit deployment branches, allow every ref you release from (for example `master` and `v*` tags). The workflow will not upload if the environment has no required reviewers.
+3. For each package you want to mirror, upload its ZIP by hand once. The API can add versions to a file that already exists, but it cannot create new files.
+4. Copy the file ID from **Files → Advanced** on the mod page, or from the file's edit menu on **Manage Files**.
+5. Add it to [`.github/nexus-files.json`](../../.github/nexus-files.json) on the default branch. Keys are package variants:
+
+   ```json
+   {
+     "files": {
+       "self-contained": { "file_id": 12345, "update_mod_version": true },
+       "framework-dependent": { "file_id": 12346, "category": "optional" }
+     }
+   }
+   ```
+
+   `category` defaults to `main`. Set `update_mod_version` to `true` on one variant at most, because the mod page has only one version field.
+
+After the GitHub release is created, the `nexus-target` job reads the mapping from the default branch. If no variant is mapped, nothing is uploaded and no approval is requested. Each mapped variant has its own `nexus` job, and each one waits for approval. Once approved, the job checks the ZIP from this run against its SHA-256 checksum. It then uploads the ZIP as a new version of the mapped file and archives the previous version. The Nexus version is the tag without the `v`, for example `0.1.0-preview.1`. The display name is `Bannerlord.XmlPreview V<version> Runtime Included` for the self-contained package and `... Runtime Required` for the framework-dependent one. Prereleases are mirrored too, so reject the approval if a build should stay on GitHub only. Only the approved job sees the API key, and that job has read-only repository access.
+
 ## Technical regression
 
 Build/test/start commands are in [Contributing](../../CONTRIBUTING.md). App controls and command-line arguments are in the [README](../../readme.md).
