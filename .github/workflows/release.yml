@@ -165,3 +165,102 @@ jobs:
           $arguments += @(Get-ChildItem -LiteralPath release -File | ForEach-Object { $_.FullName })
           gh @arguments
           if ($LASTEXITCODE -ne 0) { throw 'GitHub release creation failed.' }
+
+  nexus-target:
+    # Decide before the approval gate whether any package is mirrored at all,
+    # so releases without a mapped Nexus Mods file never ask for an approval.
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      any: ${{ steps.target.outputs.any }}
+      matrix: ${{ steps.target.outputs.matrix }}
+    steps:
+      # The mapping and resolver come from the default branch, never from the released ref.
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Resolve the Nexus Mods files for this release
+        id: target
+        run: ./tools/Resolve-NexusTargets.ps1 -ConfigPath .github/nexus-files.json
+      - name: Require an approval gate on the nexus environment
+        if: steps.target.outputs.any == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # GitHub creates a missing environment without protection on first use,
+          # which would upload every release unreviewed. Refuse instead.
+          $json = gh api "repos/$env:GH_REPO/environments/nexus" 2>&1
+          if ($LASTEXITCODE -ne 0) { throw "The 'nexus' environment does not exist. See docs/development/README.md." }
+          $environment = $json -join "`n" | ConvertFrom-Json
+          if (-not @($environment.protection_rules | Where-Object type -eq 'required_reviewers').Count) {
+            throw "The 'nexus' environment must have required reviewers. See docs/development/README.md."
+          }
+
+  nexus:
+    # Mirrors each mapped package to its Nexus Mods file after a maintainer approves it.
+    needs: nexus-target
+    if: needs.nexus-target.outputs.any == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: nexus
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.nexus-target.outputs.matrix) }}
+    concurrency:
+      group: nexus-file-${{ matrix.target.file_id }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: release-package
+          path: release
+
+      - name: Verify and stage the package
+        id: stage
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          VARIANT: ${{ matrix.target.variant }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          $name = "Bannerlord.XmlPreview-$($env:RELEASE_TAG)-win-x64-$($env:VARIANT).zip"
+          $archive = Join-Path release $name
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          $expected = (Get-Content -LiteralPath "$archive.sha256" -Raw).Trim()
+          if ($expected -ne "$actual  $name") { throw "Checksum mismatch for $name." }
+          $version = $env:RELEASE_TAG.Substring(1)
+          if ($env:VARIANT -eq 'self-contained') {
+            $label = 'Runtime Included'
+            $runtime = 'Includes the .NET desktop runtime.'
+          } else {
+            $label = 'Runtime Required'
+            $runtime = 'Requires the .NET 10 Desktop Runtime x64.'
+          }
+          $stage = if ($env:IS_PRERELEASE -eq 'true') { 'Preview build' } else { 'Release' }
+          $description = "$stage $($env:RELEASE_TAG) for Windows x64 ($($env:VARIANT)). $runtime " +
+            "Extract and run Bannerlord.XmlPreview.exe. Requires a local Bannerlord installation; no game assets are included. " +
+            "Built from commit $($env:GITHUB_SHA.Substring(0, 12))."
+          "file=$((Resolve-Path -LiteralPath $archive).Path)" >> $env:GITHUB_OUTPUT
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "display_name=Bannerlord.XmlPreview V$version $label" >> $env:GITHUB_OUTPUT
+          "description=$description" >> $env:GITHUB_OUTPUT
+
+      - name: Upload to Nexus Mods
+        uses: Nexus-Mods/upload-action@98532f7670c27cbecc78fae03fa3e278147827e2 # v1.0.0-beta.11
+        with:
+          api_key: ${{ secrets.NEXUSMODS_API_KEY }}
+          file_id: ${{ matrix.target.file_id }}
+          filename: ${{ steps.stage.outputs.file }}
+          version: ${{ steps.stage.outputs.version }}
+          display_name: ${{ steps.stage.outputs.display_name }}
+          description: ${{ steps.stage.outputs.description }}
+          category: ${{ matrix.target.category }}
+          archive_existing_version: 'true'
+          update_mod_version: ${{ matrix.target.update_mod_version }}
