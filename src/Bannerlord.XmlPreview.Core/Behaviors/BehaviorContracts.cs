@@ -7,7 +7,7 @@ public enum BehaviorSupport { Supported, Partial }
 public enum ConnectionRequirement { Required, Optional }
 public enum CollectionMerge { Replace, Append }
 public enum ElementKind { Generic, Container, Placeholder, Text, KeyGlyph, Image }
-public enum LayoutIntent { CopyDimensions, ScrollViewport, Clip, ToggleSelection, Dropdown, RadialChildren, ScrollHandle, Fill, SortIndicator, TargetState, DelayedState, SliderFill, RangeValue, SetState }
+public enum LayoutIntent { CopyDimensions, ScrollViewport, Clip, ToggleSelection, Dropdown, RadialChildren, ScrollHandle, Fill, TargetState, DelayedState, SliderFill, RangeValue, SetState }
 public readonly record struct RuleId(string Value) : IComparable<RuleId>
 {
     public int CompareTo(RuleId other) => StringComparer.Ordinal.Compare(Value, other.Value);

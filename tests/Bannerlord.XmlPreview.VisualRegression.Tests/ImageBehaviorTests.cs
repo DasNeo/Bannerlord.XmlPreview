@@ -163,6 +163,63 @@ public sealed class ImageBehaviorTests
     }
 
     [Theory]
+    // Opaque white pixel multiplied by the layer colour; the transparent pixel shows the white background.
+    [InlineData("mask", "#FF0000FF", "", "", new byte[] { 255, 0, 0, 255, 255, 255 })]
+    [InlineData("mask", "#FF0000FF", "0.5", "", new byte[] { 128, 0, 0, 255, 255, 255 })]
+    [InlineData("mask", "#FF0000FF", "0.5", "0.5", new byte[] { 191, 127, 127, 255, 255, 255 })]
+    [InlineData("mask", "#00FF0080", "", "", new byte[] { 127, 255, 127, 255, 255, 255 })]
+    [InlineData("mask", "", "0.5", "", new byte[] { 128, 128, 128, 255, 255, 255 })]
+    [InlineData("frame", "#0000FFFF", "", "", null)]
+    public void BrushSpriteLayerIsTintedByColorColorFactorAndAlphaFactor(string sprite, string color, string colorFactor, string alphaFactor, byte[]? expected)
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var brush = $"tinted|{sprite}|{color}|{colorFactor}|{alphaFactor}";
+            var attributes = new Dictionary<string, string> { [PrefabVisualTreeHelper.DebugWidgetPathAttributeName] = "Window > ButtonWidget",
+                ["WidthSizePolicy"] = "Fixed", ["HeightSizePolicy"] = "Fixed", ["SuggestedWidth"] = expected is null ? "3" : "2", ["SuggestedHeight"] = expected is null ? "3" : "1", ["Brush"] = brush };
+            var (root, diagnostics) = Render(new Images(), new ButtonWidgetNode("ButtonWidget", attributes, []), expected is null ? new Size(3, 3) : null);
+            foreach (var border in Elements(root).OfType<Border>()) border.CornerRadius = new CornerRadius(0);
+            if (expected is not null)
+            {
+                var pixels = WpfPreviewCapture.Capture(root, new("brush-tint", 2, 1, Background: "#FFFFFF"));
+                for (var i = 0; i < expected.Length; i++) Assert.InRange(pixels.Pixels[i], expected[i] - 1, expected[i] + 1);
+            }
+            else
+            {
+                // Nine-region sprites take the tint too: a 3x3 frame keeps its transparent centre.
+                var pixels = WpfPreviewCapture.Capture(root, new("brush-tint-frame", 3, 3, Background: "#FFFFFF"));
+                Assert.Equal(new byte[] { 0, 0, 255 }, pixels.Pixels[..3]);
+                Assert.Equal(new byte[] { 255, 255, 255 }, pixels.Pixels[12..15]);
+            }
+            Assert.Equal(RenderCompletionStatus.Complete, diagnostics.CompletionStatus);
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData("Widget", "frame", "Sprite", 0, 6)]
+    [InlineData("Widget", "frame", "Sprite", 6, 0)]
+    [InlineData("Widget", "source", "Sprite", 0, 6)]
+    [InlineData("ImageWidget", "frame", "Sprite", 0, 6)]
+    [InlineData("ButtonWidget", "tinted|frame||||", "Brush", 0, 6)]
+    [InlineData("ButtonWidget", "tinted|frame||||", "Brush", 6, 0)]
+    public void ZeroSizedWidgetDrawsNoSprite(string type, string asset, string attribute, int width, int height)
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var attributes = new Dictionary<string, string> { [PrefabVisualTreeHelper.DebugWidgetPathAttributeName] = "Window > " + type,
+                ["WidthSizePolicy"] = "Fixed", ["HeightSizePolicy"] = "Fixed", [attribute] = asset,
+                ["SuggestedWidth"] = width.ToString(), ["SuggestedHeight"] = height.ToString() };
+            PrefabNode node = type == "ButtonWidget" ? new ButtonWidgetNode(type, attributes, []) : new WidgetNode(type, attributes, []);
+            var (root, diagnostics) = Render(new Images(), node, new Size(8, 8));
+            var pixels = WpfPreviewCapture.Capture(root, new("zero-size", 8, 8, Background: "#000000"));
+            Assert.All(pixels.Pixels, value => Assert.Equal(0, value));
+            Assert.Equal(RenderCompletionStatus.Complete, diagnostics.CompletionStatus);
+            return 0;
+        });
+    }
+
+    [Theory]
     [InlineData("Widget", 12, 8)]
     [InlineData("Widget", 8, 12)]
     [InlineData("Widget", 2, 2)]
@@ -359,11 +416,22 @@ public sealed class ImageBehaviorTests
         public BitmapSource? SourceImage { get; init; }
         public Task WarmUpAsync(CancellationToken token = default) => Task.CompletedTask;
         public Task WarmUpAssetsAsync(IReadOnlyCollection<string> brushes, IReadOnlyCollection<string> sprites, CancellationToken token = default) => Task.CompletedTask;
-        public BrushDefinition? FindBrush(string? name) => name == "translucent"
-            ? new(name, "fixture", [new("Default", "black", null, null, null, null, .5,
+        public BrushDefinition? FindBrush(string? name) => name switch
+        {
+            "translucent" => new(name, "fixture", [new("Default", "black", null, null, null, null, .5,
                 null, null, null, false, null, null, null, null, null, null)],
-                new Dictionary<string, BrushStyleDefinition>(), null, null, null, null)
-            : null;
+                new Dictionary<string, BrushStyleDefinition>(), null, null, null, null),
+            _ when name?.StartsWith("tinted|", StringComparison.Ordinal) == true => TintedBrush(name),
+            _ => null
+        };
+        // "tinted|<sprite>|<color>|<colorFactor>|<alphaFactor>"
+        private static BrushDefinition TintedBrush(string name)
+        {
+            var parts = name.Split('|');
+            double? Number(string value) => value.Length == 0 ? null : double.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+            return new(name, "fixture", [new("Default", parts[1], null, null, parts[2].Length == 0 ? null : parts[2], Number(parts[3]), Number(parts[4]),
+                null, null, null, false, null, null, null, null, null, null)], new Dictionary<string, BrushStyleDefinition>(), null, null, null, null);
+        }
         public SpriteDefinition? FindSprite(string? name) => name == "frame"
             ? new(name, "fixture", "NineRegionSprite", name, "fixture", 1, 3, 3, 1, 1, 1, 1)
             : name is "source" or "mask" or "black" ? new(name, "fixture", "Sprite", name, "fixture", 1, 2, 1) : null;

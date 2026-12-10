@@ -168,39 +168,79 @@ public sealed partial class PrefabRenderContext
         return string.IsNullOrEmpty(resolvedText) ? fallbackText : resolvedText;
     }
 
-    public IDisposable PushBindingScope(IReadOnlyDictionary<string, string> values, string? instanceKey = null)
+    /// <param name="listPath">Expanded path of the list that generated this row; keyed Widget States selectors match it.</param>
+    public IDisposable PushBindingScope(IReadOnlyDictionary<string, string> values, string? instanceKey = null, string? listPath = null)
     {
         _bindingScopes.Add(values);
-        _instanceKeys.Add(instanceKey ?? values.GetValueOrDefault("__key", "0"));
+        var key = instanceKey ?? values.GetValueOrDefault("__key", "0");
+        _instanceKeys.Add(key);
+        _rowChain.Add((listPath ?? "", key));
         _instanceKeyCache.Clear();
         _descriptionLookups.Clear();
-        return new SnapshotScopeHandle(new BindingScopeHandle(_bindingScopes, values), _instanceKeys, _instanceKeyCache, _descriptionLookups);
+        return new SnapshotScopeHandle(new BindingScopeHandle(_bindingScopes, values), _instanceKeys, _rowChain, _instanceKeyCache, _descriptionLookups);
+    }
+
+    /// <summary>The list path for rows generated from <paramref name="templateNode"/> (its path without the ItemTemplate segment).</summary>
+    public static string? ListPathOf(PrefabNode templateNode)
+    {
+        var path = templateNode.Attributes.GetValueOrDefault(PrefabVisualTreeHelper.DebugWidgetPathAttributeName);
+        return path is not null && path.EndsWith(" > ItemTemplate", StringComparison.Ordinal) ? path[..^" > ItemTemplate".Length] : null;
+    }
+
+    private readonly List<(string ListPath, string Key)> _rowChain = [];
+    private RowSelector[]? _rowStates;
+    private RowSelector[] RowStates => _rowStates ??= (_regressionOptions?.WidgetStates.Keys ?? [])
+        .Select(selector => RowSelector.TryParse(selector, out var row) ? row : null).OfType<RowSelector>().ToArray();
+
+    private IEnumerable<IReadOnlyDictionary<string, string>> ActiveRowStates(IReadOnlyDictionary<string, string> attributes)
+    {
+        if (_rowChain.Count == 0 || RowStates.Length == 0 || TryGetWidgetPath(attributes) is not { } path) yield break;
+        foreach (var row in RowStates)
+            if (row.ExpandedPath == path && row.Matches(_rowChain))
+                yield return _regressionOptions!.WidgetStates[row.Selector];
+    }
+
+    /// <summary>Overlays Widget States whose selector names one of the rows currently being generated.</summary>
+    internal IReadOnlyDictionary<string, string> ApplyRowStates(IReadOnlyDictionary<string, string> attributes)
+    {
+        Dictionary<string, string>? copy = null;
+        foreach (var states in ActiveRowStates(attributes))
+        {
+            copy ??= new Dictionary<string, string>(attributes, StringComparer.OrdinalIgnoreCase);
+            foreach (var state in states) copy[state.Key] = state.Value;
+        }
+        return copy ?? attributes;
     }
 
     internal IReadOnlyDictionary<string, string> SnapshotAttributes(IReadOnlyDictionary<string, string> attributes)
     {
         var path = TryGetWidgetPath(attributes);
-        if (path is null || _regressionOptions is null || !_regressionOptions.WidgetStates.TryGetValue(path, out var states))
-            return attributes;
-        var copy = new Dictionary<string, string>(attributes, StringComparer.OrdinalIgnoreCase);
-        foreach (var state in states) copy[state.Key] = state.Value;
-        return copy;
+        if (path is null || _regressionOptions is null) return attributes;
+        if (_regressionOptions.WidgetStates.TryGetValue(path, out var states))
+        {
+            var copy = new Dictionary<string, string>(attributes, StringComparer.OrdinalIgnoreCase);
+            foreach (var state in states) copy[state.Key] = state.Value;
+            attributes = copy;
+        }
+        return ApplyRowStates(attributes);
     }
 
     internal string ResolveSnapshotValue(IReadOnlyDictionary<string, string> attributes, string key, string raw)
     {
         var path = TryGetWidgetPath(attributes);
-        if (path is not null && _regressionOptions?.WidgetStates.GetValueOrDefault(path)?.ContainsKey(key) == true) return raw.StartsWith('@') ? ResolveBinding(raw) : raw;
+        if ((path is not null && _regressionOptions?.WidgetStates.GetValueOrDefault(path)?.ContainsKey(key) == true) ||
+            ActiveRowStates(attributes).Any(states => states.ContainsKey(key)))
+            return raw.StartsWith('@') ? ResolveBinding(raw) : raw;
         if (raw.StartsWith('@')) return ResolveBinding(raw);
         if (raw.StartsWith('!') && _constants.TryGetValue(raw[1..], out var constant)) return constant;
         if (TryGetResolvedWidgetProperty(attributes, key, out var property)) return property.GetDisplayValue();
         return raw;
     }
 
-    private sealed class SnapshotScopeHandle(IDisposable binding, List<string> keys, Dictionary<string, string> instanceKeyCache,
+    private sealed class SnapshotScopeHandle(IDisposable binding, List<string> keys, List<(string, string)> rows, Dictionary<string, string> instanceKeyCache,
         Dictionary<IReadOnlyDictionary<string, string>, DescriptionLookup> descriptionLookups) : IDisposable
     {
-        public void Dispose() { binding.Dispose(); keys.RemoveAt(keys.Count - 1); instanceKeyCache.Clear(); descriptionLookups.Clear(); }
+        public void Dispose() { binding.Dispose(); keys.RemoveAt(keys.Count - 1); rows.RemoveAt(rows.Count - 1); instanceKeyCache.Clear(); descriptionLookups.Clear(); }
     }
 
     public bool ResolveBoolean(string? rawValue, bool fallback = false)
@@ -915,22 +955,6 @@ public sealed partial class PrefabRenderContext
         }
     }
 
-    private void MaterializeSortIndicator(RenderedWidgetRegistration widget, string state)
-    {
-        if (!TryResolveReferencedWidget(widget.Attributes, "SortVisualWidget", out var sortVisual))
-        {
-            return;
-        }
-
-        var showArrow = state != "Hidden";
-        sortVisual.Element.Visibility = showArrow ? Visibility.Visible : Visibility.Collapsed;
-        sortVisual.Element.Opacity = showArrow ? 1d : 0.35;
-        sortVisual.Element.RenderTransformOrigin = new Point(0.5, 0.5);
-
-        var isDescending = state == "Descending";
-        sortVisual.Element.RenderTransform = new RotateTransform(isDescending ? 180d : 0d);
-    }
-
     private void MaterializeTargetState(RenderedWidgetRegistration widget)
     {
         if (!TryResolveReferencedWidget(widget.Attributes, "TargetWidget", out var targetWidget))
@@ -1091,7 +1115,12 @@ public sealed partial class PrefabRenderContext
         }
 
         var viewportSize = Measure(clipRectWidget.Element, clipRectWidget.Attributes, clipRectWidget.ParentSize);
-        var contentSize = Measure(innerPanelWidget.Element, innerPanelWidget.Attributes, viewportSize);
+        // WPF clamps DesiredSize to the available size, so content measured against the viewport could
+        // never overflow it. CoverChildren axes are measured without a limit to get the real content length.
+        var contentMeasureSize = new Size(
+            UsesCoverChildren(innerPanelWidget.Attributes, "WidthSizePolicy") ? double.PositiveInfinity : viewportSize.Width,
+            UsesCoverChildren(innerPanelWidget.Attributes, "HeightSizePolicy") ? double.PositiveInfinity : viewportSize.Height);
+        var contentSize = Measure(innerPanelWidget.Element, innerPanelWidget.Attributes, contentMeasureSize);
         var contentMargin = innerPanelWidget.Element.Margin;
         var contentWidth = contentSize.Width + contentMargin.Left + contentMargin.Right;
         var contentHeight = contentSize.Height + contentMargin.Top + contentMargin.Bottom;
@@ -1556,7 +1585,8 @@ public sealed partial class PrefabRenderContext
         RenderedPrefabNode renderedNode)
     {
         attributes = EffectiveAttributes(attributes);
-        if (TryGetDescription(attributes, "Preview.State", out var state))
+        // A single-child ItemTemplate is registered on its row's element; the row's own state wins.
+        if (nodeName != "ItemTemplate" && TryGetDescription(attributes, "Preview.State", out var state))
             PreviewElementDebugProperties.SetPreviewState(renderedNode.Element, state);
         _renderedNodeCount++;
         var widgetPath = TryGetWidgetPath(attributes);
@@ -1649,7 +1679,7 @@ public sealed partial class PrefabRenderContext
         var previousSelection = _brushLayerSelection;
         var previousHidden = _hiddenByAncestor;
         var previousPreserveHiddenLayout = _preserveHiddenLayout;
-        var attributes = PreparePresentationAttributes(EffectiveAttributes(node.Attributes));
+        var attributes = PreparePresentationAttributes(EffectiveAttributes(ApplyRowStates(node.Attributes)));
         _renderState = TryGetDescription(node.Attributes, "Preview.State", out var state) ? state
             : attributes.GetValueOrDefault("CurrentState", "Default");
         try
@@ -1718,7 +1748,6 @@ public sealed partial class PrefabRenderContext
                         case LayoutIntent.RadialChildren: MaterializeRadialChildren(widget); break;
                         case LayoutIntent.ScrollHandle: MaterializeScrollHandle(widget); break;
                         case LayoutIntent.Fill: MaterializeFill(widget, layout.Value == "Vertical"); break;
-                        case LayoutIntent.SortIndicator: MaterializeSortIndicator(widget, layout.Value ?? "Hidden"); break;
                         case LayoutIntent.TargetState: MaterializeTargetState(widget); break;
                         case LayoutIntent.DelayedState: MaterializeDelayedState(widget); break;
                         case LayoutIntent.SliderFill: MaterializeSliderFill(widget); break;
@@ -3234,13 +3263,25 @@ public sealed partial class PrefabRenderContext
     private FrameworkElement? CreateBrushLayerSpriteVisual(BrushLayerDefinition layer, double width, double height)
     {
         var spriteDefinition = ResolveCatalogSprite(layer.SpriteName);
+        var tint = ResolveBrushLayerTint(layer);
         if (spriteDefinition?.IsNineRegion == true)
         {
-            return CreateSpriteVisual(layer.SpriteName, width, height);
+            return CreateSpriteVisual(layer.SpriteName, width, height, tint: tint);
         }
 
         var syntheticNineSlice = ResolveSyntheticBrushNineSlice(layer, spriteDefinition);
-        return CreateSpriteVisual(layer.SpriteName, width, height, syntheticNineSlice);
+        return CreateSpriteVisual(layer.SpriteName, width, height, syntheticNineSlice, tint);
+    }
+
+    // Gauntlet multiplies a brush layer's sprite by its Color, with ColorFactor scaling the RGB channels.
+    // AlphaFactor is applied once by the layer visual's Opacity, so it is not part of the tint.
+    private static Color? ResolveBrushLayerTint(BrushLayerDefinition layer)
+    {
+        var color = ParseBannerlordColor(layer.Color);
+        var factor = layer.ColorFactor ?? 1.0;
+        if (color is null && factor == 1.0) return null;
+        var tint = AdjustColor(color ?? Colors.White, factor, 1.0);
+        return tint == Colors.White ? null : tint;
     }
 
     private static Thickness? ResolveSyntheticBrushNineSlice(BrushLayerDefinition layer, SpriteDefinition? spriteDefinition)
@@ -3309,7 +3350,7 @@ public sealed partial class PrefabRenderContext
         };
     }
 
-    private FrameworkElement? CreateSpriteVisual(string? spriteName, double width, double height, Thickness? syntheticNineSlice = null)
+    private FrameworkElement? CreateSpriteVisual(string? spriteName, double width, double height, Thickness? syntheticNineSlice = null, Color? tint = null)
     {
         if (string.IsNullOrWhiteSpace(spriteName))
         {
@@ -3318,6 +3359,11 @@ public sealed partial class PrefabRenderContext
 
         var spriteDefinition = ResolveCatalogSprite(spriteName);
         var spriteImage = ResolveSpriteImage(spriteName);
+        if (tint is { } tintColor && spriteImage is BitmapSource untinted)
+        {
+            spriteImage = TintBitmap(untinted, tintColor);
+        }
+
         if (spriteImage is not BitmapSource bitmapSource)
         {
             return spriteImage is null
@@ -3827,6 +3873,8 @@ public sealed partial class PrefabRenderContext
         double? dimension = policy switch
         {
             "Fixed" when suggestedSize > 0 => suggestedSize,
+            // An explicit Fixed size of 0 (e.g. an empty fill bar) is a real size; it must not fall back to the sprite's.
+            "Fixed" when HasAttribute(attributes, sizeKey) => 0,
             "StretchToParent" => Math.Max(0, parentSize - marginStart - marginEnd),
             "CoverChildren" => (double?)null,
             _ when suggestedSize > 0 => suggestedSize,

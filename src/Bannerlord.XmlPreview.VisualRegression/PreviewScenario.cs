@@ -109,6 +109,8 @@ public static class ScenarioLoader
             scenario.WidgetStates.Any(p => string.IsNullOrWhiteSpace(p.Key) || p.Value is null ||
                 p.Value.Any(v => string.IsNullOrWhiteSpace(v.Key) || v.Value is null || v.Key.StartsWith("Debug."))))
             throw new InvalidDataException("Invalid bindings or widget states.");
+        foreach (var selector in scenario.WidgetStates.Keys)
+            ValidateRowSelector(scenario, selector);
         foreach (var states in scenario.WidgetStates.Values)
             foreach (var key in states.Keys)
                 if (!(key.StartsWith("Is", StringComparison.Ordinal) || key is "Opacity" or "SelectedIndex" or "IntValue" or "Value" or "CurrentState" or "Text" or "KeyText" or "KeyID" or "ValueFloat" or "ValueInt" or "SortState" or "IndexToWatch" or "IndexToWatchFloat" or "IndexToBeVisible" or "IndexToBeVisibleFloat" or "CurrentSelectedIndex" or "DimensionToSync" or "PaddingAmount" or "ImageId" or "TextureProviderName" or "AdditionalArgs" or "Preview.ImageSprite" or "MaskSprite"))
@@ -120,6 +122,26 @@ public static class ScenarioLoader
             throw new InvalidDataException("Key Bounds selectors must be nonempty and unique.");
         if (scenario.PixelToleranceOverride is not null) ValidateTolerance(scenario.PixelToleranceOverride);
     }
+
+    /// <summary>Selectors may name generated rows with ItemTemplate[Key=…]; each key must be a __key in that list's data.</summary>
+    private static void ValidateRowSelector(PreviewScenario scenario, string selector)
+    {
+        Bannerlord.XmlPreview.Rendering.RowSelector row;
+        try { if (!Bannerlord.XmlPreview.Rendering.RowSelector.TryParse(selector, out row)) return; }
+        catch (ArgumentException exception) { throw new InvalidDataException(exception.Message, exception); }
+        foreach (var (listPath, key) in row.Rows)
+        {
+            if (!scenario.Lists.TryGetValue(listPath, out var items))
+                throw new InvalidDataException($"Widget state selector '{selector}' names row '{key}' of list '{listPath}', but the scenario's Lists has no entry for that list.");
+            if (!items.Any(item => item["__key"] == key))
+                throw new InvalidDataException($"Widget state selector '{selector}' names row '{key}', which list '{listPath}' does not have. " +
+                    $"Available keys: {string.Join(", ", items.Select(item => item["__key"]))}.");
+        }
+    }
+
+    /// <summary>The expanded widget path a selector must match: row keys are removed.</summary>
+    public static string ExpandedPathOf(string selector) =>
+        Bannerlord.XmlPreview.Rendering.RowSelector.TryParse(selector, out var row) ? row.ExpandedPath : selector;
 
     internal static void ValidateTolerance(PixelTolerance tolerance)
     {

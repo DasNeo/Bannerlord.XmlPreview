@@ -78,7 +78,7 @@ public sealed class ListPanelNode : PrefabNode
         {
             var itemBindings = templateItemBindings[itemIndex];
             using var _ = context.PushBindingScope(itemBindings,
-                itemBindings.GetValueOrDefault("__key", itemIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                itemBindings.GetValueOrDefault("__key", itemIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)), PrefabRenderContext.ListPathOf(templateNode));
             var rendered = context.RegisterRenderedNode(
                 templateNode.Name,
                 templateNode.Attributes,

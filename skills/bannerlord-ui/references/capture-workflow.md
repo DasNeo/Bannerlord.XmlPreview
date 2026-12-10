@@ -41,6 +41,8 @@ For example, these collections populate a list and disable a button; replace the
 }
 ```
 
+A `WidgetStates` selector that goes through `ItemTemplate` applies to every generated row. To put one row into a state, name its `__key`: `Window > ListPanel[Id=Rows] > ItemTemplate[Key=b] > ButtonWidget[Id=Row]`. For a list inside a list, give each `ItemTemplate` segment its own key. Validation fails when a key is not in that list's `Lists` entry.
+
 For list syntax, the release/source `docs/images/previews/scenarios/escape-menu.json` is a populated example. When it is unavailable, consult the [source example](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/master/docs/images/previews/scenarios/escape-menu.json). Separate scenarios can represent empty/populated lists, long text, selection, disabled states, and target resolutions as needed.
 
 ## Capture
@@ -71,12 +73,18 @@ Write-Output "Capture exit code: $captureExitCode"
 Write-Output "Review artifacts in: $run"
 ```
 
+### A module outside the game folder
+
+To preview a module that is still in its own repository, keep `--bannerlord-root` on the game and add `--module <module folder>`. Point it at the folder that holds `SubModule.xml`, for example `<repo>/_Module`. The module is layered over the installation for prefabs, brushes and sprites. A `--module` replaces an installed module with the same Id, and among repeated `--module` options the later one wins. Each replacement is listed in Diagnostics. The scenario's `PrefabIdentity` (`Modules/<Id>/GUI/Prefabs/...`) and `AssetModule` resolve to the layered module. Brushes and sprites with the same name in different modules follow the game's load order: dependencies load first and later modules override them. The game folder is only read.
+
+`--prefab <file>` loads that prefab file instead of the one named by `PrefabIdentity`. `PrefabIdentity` still names the widgets, so selectors and baselines stay the same. For a file outside every module, set the scenario's `AssetModule` to the module whose brushes and sprites it uses. In Diagnostics, `--module` and `--prefab` paths appear as `{module:N}` and `{prefab}`.
+
 Use a new output directory for every capture. The fresh metadata path has no `manifest.json`, so the explicit game/module versions apply. An existing manifest takes precedence over version arguments. Check that both version values came from the appropriate installed modules.
 
 `capture --mode Full` produces image and structural artifacts without requiring a Reference Screenshot or comparing against one. `StructureOnly` omits the image and cannot support visual review. `compare` checks established expectations; `accept` changes baselines and is not part of routine design capture.
 
 ## Inspect and diagnose
 
-Exit code 0 means capture completed, not that the design is correct. Exit code 1 needs investigation and can mean Partial capture; a PNG may still exist. Read `capture.json` for completion status and Diagnostics before making claims about the result. If capture failed before writing that file, inspect stderr and the supplied paths/metadata.
+Exit code 0 means capture completed, not that the design is correct. Exit code 1 needs investigation and can mean Partial capture; a PNG may still exist. The last stdout line summarizes the run, for example `Captured <prefab>: Partial (3 diagnostics, 2 unexplained); <run>`; unexplained diagnostics have no matching `ExpectedWarnings` entry. Run `capture --help` for every option and the `capture.json` layout. Read `capture.json` for completion status and Diagnostics before making claims about the result. If capture failed before writing that file, inspect stderr and the supplied paths/metadata.
 
 Open `actual.png` with the agent's image viewer and assess the requested layout. Read `structure.json` for the expanded widget hierarchy, `layout.json` for measured bounds, and `behavior-trace.json` when behavior needs investigation. A visible screenshot or successful process alone does not establish fidelity. Identify placeholders and unresolved warnings, and state what must be verified in game.

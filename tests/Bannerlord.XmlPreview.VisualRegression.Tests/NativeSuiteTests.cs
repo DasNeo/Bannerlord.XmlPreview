@@ -33,6 +33,7 @@ public sealed class NativeSuiteTests
     [InlineData("m3-portable-baselines", "m3-portable-scenarios")]
     [InlineData("issue-6-portable-baselines", "m3-portable-scenarios")]
     [InlineData("presentation-portable-baselines", "m3-portable-scenarios")]
+    [InlineData("textwidget-portable-baselines", "m3-portable-scenarios")]
     [InlineData("native-baselines", "scenarios")]
     [InlineData("m3-native-baselines", "m3-scenarios")]
     [InlineData("issue-11-native-baselines", "m3-scenarios")]
@@ -64,7 +65,7 @@ public sealed class NativeSuiteTests
         using var capture = new BannerlordPreviewCapture(".", Path.Combine(data, "corpus"));
         var scenarioPath = Path.Combine(data, "m3-portable-scenarios", id + ".json");
         var scenario = ScenarioLoader.Load(scenarioPath);
-        IVisualRegression regression = new VisualRegressionRunner(capture.CaptureAsync, Path.Combine(data, "presentation-portable-baselines"));
+        IVisualRegression regression = new VisualRegressionRunner(capture.CaptureAsync, Path.Combine(data, "textwidget-portable-baselines"));
         var report = await regression.CompareAsync(new(scenario.PrefabIdentity, scenarioPath, VisualRegressionMode.StructureOnly,
             new(id, "v1.4.7", "v1.4.7", scenario.CaptureProfile.Id, 1), Path.Combine(fixture.Root, "native-actual")), cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(report.Outcome == VisualRegressionOutcome.Passed,

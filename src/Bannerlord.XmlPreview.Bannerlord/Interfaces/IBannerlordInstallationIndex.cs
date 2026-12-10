@@ -19,6 +19,9 @@ public sealed record BannerlordInstallationSnapshot(
     IReadOnlyList<string> AssemblyFiles)
 {
     public IReadOnlyList<BannerlordModule> Modules { get; init; } = [];
+
+    /// <summary>One line per module directory layered over the installation that replaced a module with the same Id.</summary>
+    public IReadOnlyList<string> OverlayNotes { get; init; } = [];
 }
 
 public sealed record BannerlordModule(string Id, string Directory, IReadOnlyList<string> Dependencies,

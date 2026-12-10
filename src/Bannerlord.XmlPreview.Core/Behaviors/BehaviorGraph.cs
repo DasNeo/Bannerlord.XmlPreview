@@ -78,6 +78,7 @@ public sealed class BehaviorGraph
         var runValues = widgets.ToImmutableDictionary(w => w.Widget.Id, w => w.Values);
         var writers = new HashSet<(WidgetId, BehaviorPhase, string)>();
         var ids = widgets.Select(w => w.Widget.Id).ToHashSet();
+        var missingExplanations = new List<(WidgetId Widget, RuleId Rule, string Key)>();
         var orderedWidgets = widgets.OrderBy(w => w.Widget.Id.Value, StringComparer.Ordinal).ToArray();
         foreach (var input in orderedWidgets)
         {
@@ -134,7 +135,10 @@ public sealed class BehaviorGraph
                             if (c.Requirement == ConnectionRequirement.Required)
                                 throw Fail("MissingRequiredConnection", $"{input.Widget.Path}: required connection '{c.Role}' is missing.", input.Widget.Id, rule.Id);
                             if (string.IsNullOrWhiteSpace(c.ScenarioExplanation))
-                                throw Fail("MissingOptionalExplanation", $"Optional connection '{c.Role}' requires a scenario explanation.", input.Widget.Id, rule.Id);
+                            {
+                                missingExplanations.Add((input.Widget.Id, rule.Id, input.Widget.Path + ":" + c.Role));
+                                break;
+                            }
                             diagnostics.Add($"{input.Widget.Path}: optional '{c.Role}' missing: {c.ScenarioExplanation}");
                         }
                         break;
@@ -188,6 +192,11 @@ public sealed class BehaviorGraph
                 contributions.Add(new(input.Widget.Id, rule.Id, value));
             }
         }
+        if (missingExplanations.Count > 0)
+        {
+            var keys = missingExplanations.Select(m => m.Key).Distinct(StringComparer.Ordinal).ToArray();
+            throw Fail("MissingOptionalExplanation", MissingExplanationMessage(keys), missingExplanations[0].Widget, missingExplanations[0].Rule);
+        }
         foreach (var input in widgets)
             if (!matches[input.Widget.Id].Any(r => r.Phase == BehaviorPhase.Instantiate))
                 contributions.Add(new(input.Widget.Id, new("core.fallback"), new ElementBlueprint(ElementKind.Generic)));
@@ -235,5 +244,14 @@ public sealed class BehaviorGraph
                 matching.Elapsed.TotalMilliseconds, sorting.Elapsed.TotalMilliseconds, total.Elapsed.TotalMilliseconds)
                 { MatchedRuleCount = matches.Values.SelectMany(r => r).Select(r => r.Id).Distinct().Count() },
             trace ? BuildTrace() : [], diagnostics.ToImmutableArray());
+    }
+
+    /// <summary>Lists every missing key in the form Preview Scenario validation accepts: expanded widget path, colon, role.</summary>
+    internal static string MissingExplanationMessage(IReadOnlyList<string> keys)
+    {
+        static string Quote(string value) => "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        var entries = string.Join(",\n", keys.Select(k => $"  {Quote(k)}: \"<reason>\""));
+        var subject = keys.Count == 1 ? "1 Optional Connection is" : $"{keys.Count} Optional Connections are";
+        return $"{subject} missing without a scenario explanation. Add to the scenario:\n\"OptionalConnectionExplanations\": {{\n{entries}\n}}";
     }
 }

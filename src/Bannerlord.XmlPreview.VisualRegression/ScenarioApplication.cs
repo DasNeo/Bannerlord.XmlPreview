@@ -15,7 +15,7 @@ public static class ScenarioApplication
         var nodes = Descendants(document.RootNode).ToArray();
         var paths = nodes.Select(node => node.Attributes.GetValueOrDefault(PrefabVisualTreeHelper.DebugWidgetPathAttributeName, node.Name)).ToHashSet(StringComparer.Ordinal);
         foreach (var selector in scenario.WidgetStates.Keys.Concat(scenario.Lists.Keys))
-            if (!paths.Contains(selector)) throw new InvalidDataException("Scenario selector did not match: " + selector);
+            if (!paths.Contains(ScenarioLoader.ExpandedPathOf(selector))) throw new InvalidDataException("Scenario selector did not match: " + selector);
         if (scenario.ScopeWidgetTypes.Length == 0) return document;
         var targets = nodes.Where(node => scenario.ScopeWidgetTypes.Contains(node.Name, StringComparer.Ordinal)).ToArray();
         if (targets.Length == 0 || targets.Any(target => Descendants(target).Skip(1).Any(child => targets.Contains(child))))
