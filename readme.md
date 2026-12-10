@@ -4,7 +4,7 @@ Preview and inspect Mount & Blade II: Bannerlord Gauntlet XML prefabs without la
 
 ## Preview examples
 
-These comparisons show what to expect from the preview today. XML previews were captured at 1920 × 1080 using installed Bannerlord v1.4.7 assets and illustrative Preview Scenario data. The supplied in-game screenshots use different framing and resolutions. Live game backgrounds are replaced with black in the previews; text, values, fonts, and layout can also differ. These examples do not establish pixel-perfect fidelity.
+These comparisons show what to expect from the preview today. XML previews were captured at 1920 × 1080 using installed Bannerlord assets (v1.4.7; Land Management with v1.5.7) and illustrative Preview Scenario data. The supplied in-game screenshots use different framing and resolutions. Live game backgrounds are replaced with black in the previews; text, values, fonts, and layout can also differ. These examples do not establish pixel-perfect fidelity.
 
 | Screen | In game | XML preview |
 | --- | --- | --- |
