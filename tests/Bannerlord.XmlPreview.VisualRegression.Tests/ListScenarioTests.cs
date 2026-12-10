@@ -213,7 +213,7 @@ public sealed class ListScenarioTests
     private static string PathOf(PrefabDocument document, string id) =>
         Nodes(document.RootNode).Single(n => n.Attributes.GetValueOrDefault("Id") == id).Attributes[PrefabVisualTreeHelper.DebugWidgetPathAttributeName];
 
-    private static (FrameworkElement Root, PreviewDiagnostics Diagnostics) Render(string xml,
+    internal static (FrameworkElement Root, PreviewDiagnostics Diagnostics) Render(string xml,
         Func<PrefabDocument, Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>>> lists,
         Dictionary<string, string>? bindings = null, Dictionary<string, string>? optional = null,
         Dictionary<string, IReadOnlyDictionary<string, string>>? states = null)
@@ -244,10 +244,10 @@ public sealed class ListScenarioTests
         finally { Directory.Delete(directory, true); }
     }
 
-    private static FrameworkElement Single(DependencyObject root, string id) =>
+    internal static FrameworkElement Single(DependencyObject root, string id) =>
         Assert.Single(Elements(root), e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == id);
     private static IEnumerable<PrefabNode> Nodes(PrefabNode node) { yield return node; foreach (var child in node.Children.SelectMany(Nodes)) yield return child; }
-    private static IEnumerable<FrameworkElement> Elements(DependencyObject root)
+    internal static IEnumerable<FrameworkElement> Elements(DependencyObject root)
     {
         if (root is FrameworkElement element) yield return element;
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Elements(VisualTreeHelper.GetChild(root, i))) yield return child;

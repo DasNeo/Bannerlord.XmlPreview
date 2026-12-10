@@ -87,6 +87,23 @@ public abstract class TextWidgetNodeBase : PrefabNode
         context.AttachElementDebugMetadata(host, Name, Attributes, null, [brushId], isDisabled);
         host.Children.Add(textVisual);
 
+        // A TextWidget is a Widget: children (sort arrows, icons) lay out against its frame and may sit outside it.
+        if (Children.Count > 0)
+        {
+            var frame = new Size(host.Width > 0 ? host.Width : textSize.Width, host.Height > 0 ? host.Height : textSize.Height);
+            var childCanvas = new Canvas
+            {
+                Width = frame.Width,
+                Height = frame.Height,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Top,
+                ClipToBounds = false,
+                IsHitTestVisible = false
+            };
+            host.Children.Add(childCanvas);
+            context.AttachChildren(childCanvas, Children, frame);
+        }
+
         if (centerHorizontally || centerVertically)
         {
             var hostWidth = host.Width > 0 ? host.Width : textSize.Width;
