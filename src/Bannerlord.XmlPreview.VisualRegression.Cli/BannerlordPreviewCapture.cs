@@ -23,9 +23,18 @@ public sealed class BannerlordPreviewCapture : IDisposable
     private CaptureEnvironment? _environment;
     private readonly string? _corpusRoot;
     private readonly string? _archiveDirectory;
+    private readonly IReadOnlyList<string> _modules;
+    private readonly string? _prefabFile;
+    private readonly BannerlordInstallationIndex _index;
 
-    public BannerlordPreviewCapture(string installationRoot, string? corpusRoot = null, string? archiveDirectory = null)
+    /// <param name="modules">Module directories layered over the installation, in order; a later one replaces a module with the same Id.</param>
+    /// <param name="prefabFile">A prefab file loaded in place of the scenario's PrefabIdentity, which still names the widgets.</param>
+    public BannerlordPreviewCapture(string installationRoot, string? corpusRoot = null, string? archiveDirectory = null,
+        IReadOnlyList<string>? modules = null, string? prefabFile = null)
     {
+        _modules = (modules ?? []).Select(Path.GetFullPath).ToArray();
+        _prefabFile = prefabFile is null ? null : Path.GetFullPath(prefabFile);
+        _index = new BannerlordInstallationIndex(_modules);
         _installationRoot = installationRoot;
         _corpusRoot = corpusRoot;
         _archiveDirectory = archiveDirectory;
@@ -83,12 +92,25 @@ public sealed class BannerlordPreviewCapture : IDisposable
         }
         else
         {
-            _environment ??= CreateEnvironment(settings);
+            var installation = _index.GetSnapshot(settings.BannerlordInstallRoot);
+            foreach (var note in installation.OverlayNotes) diagnostics.Add(note);
+            if (_prefabFile is not null)
+            {
+                if (!File.Exists(_prefabFile)) throw new FileNotFoundException("Prefab file not found.", _prefabFile);
+                prefab = _prefabFile;
+                diagnostics.Add($"Prefab file '{prefab}' stands in for '{StableWidgetId.CanonicalPrefab(scenario.PrefabIdentity)}'.");
+                if (!installation.Modules.Any(m => prefab.StartsWith(Path.GetFullPath(m.Directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                    diagnostics.Add($"Prefab file '{prefab}' is outside every module; brushes and sprites resolve for module '{scenario.AssetModule ?? "Native"}'.");
+            }
+            else if (!scenario.PrefabIdentity.StartsWith("fixtures/", StringComparison.Ordinal))
+                prefab = ResolveModulePrefab(installation, settings.BannerlordInstallRoot, scenario.PrefabIdentity);
+            _environment ??= CreateEnvironment(settings, _index);
             assets = _environment.Assets; metrics = _environment.Metrics;
             document = _environment.Loader.Load(prefab, diagnostics, token);
-            var installation = new BannerlordInstallationIndex().GetSnapshot(settings.BannerlordInstallRoot);
-            var module = ModuleAssetOrder.Owner(installation.Modules, prefab);
-            var moduleDirectory = installation.Modules.Single(m => m.Id == module).Directory;
+            var owned = installation.Modules.Any(m => prefab.StartsWith(Path.GetFullPath(m.Directory) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+            var module = !owned && _prefabFile is not null && scenario.AssetModule is { } assetModule ? assetModule : ModuleAssetOrder.Owner(installation.Modules, prefab);
+            var moduleDirectory = installation.Modules.SingleOrDefault(m => m.Id.Equals(module, StringComparison.OrdinalIgnoreCase))?.Directory
+                ?? throw new InvalidScenarioException($"Module '{module}' that owns the prefab is not installed. For a prefab file outside every module, set the scenario's AssetModule.");
             moduleVersion = System.Xml.Linq.XDocument.Load(Path.Combine(moduleDirectory, "SubModule.xml"))
                 .Root?.Element("Version")?.Attribute("value")?.Value ?? throw new InvalidDataException("Owning module version is missing.");
         }
@@ -139,7 +161,7 @@ public sealed class BannerlordPreviewCapture : IDisposable
             pixels = WpfPreviewCapture.Capture(root, scenario.CaptureProfile);
             captureTime = watch.Elapsed;
         }
-        var warnings = diagnostics.Messages.Select(message => NormalizeDiagnostic(message, settings.BannerlordInstallRoot)).ToArray();
+        var warnings = diagnostics.Messages.Select(message => NormalizeDiagnostic(NormalizeSources(message), settings.BannerlordInstallRoot)).ToArray();
         var completion = diagnostics.CompletionStatus;
         if (warnings.Any(w => w.Message.Contains("placeholder", StringComparison.OrdinalIgnoreCase)) && completion == RenderCompletionStatus.Complete)
             completion = RenderCompletionStatus.Partial;
@@ -154,9 +176,8 @@ public sealed class BannerlordPreviewCapture : IDisposable
             new(Load: loadTime, Render: renderTime, Capture: captureTime), moduleVersion) { BehaviorGraph = diagnostics.BehaviorGraph, BehaviorTrace = diagnostics.BehaviorTrace };
     }
 
-    private static CaptureEnvironment CreateEnvironment(FixedSettings settings)
+    private static CaptureEnvironment CreateEnvironment(FixedSettings settings, BannerlordInstallationIndex index)
     {
-        var index = new BannerlordInstallationIndex();
         var assets = new RecordingAssets(new BannerlordAssetCatalog(settings, index));
         var reflection = new BannerlordWidgetReflectionService(settings, index);
         var metrics = new BannerlordBrushMetricsProvider(assets);
@@ -177,11 +198,37 @@ public sealed class BannerlordPreviewCapture : IDisposable
         return path;
     }
 
+    /// <summary>
+    /// Resolves <c>modules/&lt;module&gt;/…</c> against the layered module list, so a module given with --module wins over
+    /// the installed copy. The module segment matches a module directory name or Id. Other identities resolve under the root.
+    /// </summary>
+    public static string ResolveModulePrefab(BannerlordInstallationSnapshot installation, string root, string identity)
+    {
+        var canonical = StableWidgetId.CanonicalPrefab(identity);
+        var segments = canonical.Split('/');
+        if (segments.Length > 2 && segments[0] == "modules")
+        {
+            var module = installation.Modules.FirstOrDefault(m => Path.GetFileName(m.Directory.TrimEnd(Path.DirectorySeparatorChar)).Equals(segments[1], StringComparison.OrdinalIgnoreCase))
+                ?? installation.Modules.FirstOrDefault(m => m.Id.Equals(segments[1], StringComparison.OrdinalIgnoreCase));
+            if (module is not null) return ResolvePrefab(module.Directory, string.Join('/', segments.Skip(2)));
+        }
+        return ResolvePrefab(root, identity);
+    }
+
     private static IEnumerable<PrefabNode> Descendants(PrefabNode root)
     {
         yield return root;
         foreach (var child in root.Children)
             foreach (var node in Descendants(child)) yield return node;
+    }
+
+    // Overlay modules and a --prefab file sit outside the installation; name them by role so codes do not depend on the machine.
+    private string NormalizeSources(string message)
+    {
+        if (_prefabFile is not null) message = message.Replace(_prefabFile, "{prefab}", StringComparison.OrdinalIgnoreCase);
+        for (var i = _modules.Count - 1; i >= 0; i--)
+            message = message.Replace(_modules[i], "{module:" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}", StringComparison.OrdinalIgnoreCase);
+        return message;
     }
 
     private static CapturedDiagnostic NormalizeDiagnostic(string message, string root)

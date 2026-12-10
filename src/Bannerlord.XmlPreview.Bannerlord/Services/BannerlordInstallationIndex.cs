@@ -4,8 +4,9 @@ using System.IO;
 
 namespace Bannerlord.XmlPreview.Services;
 
-public sealed class BannerlordInstallationIndex : IBannerlordInstallationIndex
+public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOverlays = null) : IBannerlordInstallationIndex
 {
+    private readonly IReadOnlyList<string> _moduleOverlays = (moduleOverlays ?? []).Select(Path.GetFullPath).ToArray();
     private readonly object _sync = new();
     private string? _indexedRoot;
     private Task<BannerlordInstallationSnapshot>? _snapshotTask;
@@ -41,12 +42,12 @@ public sealed class BannerlordInstallationIndex : IBannerlordInstallationIndex
                 return _snapshotTask;
 
             _indexedRoot = normalizedRoot;
-            _snapshotTask = Task.Run(() => BuildSnapshot(normalizedRoot));
+            _snapshotTask = Task.Run(() => BuildSnapshot(normalizedRoot, _moduleOverlays));
             return _snapshotTask;
         }
     }
 
-    private static BannerlordInstallationSnapshot BuildSnapshot(string installRoot)
+    private static BannerlordInstallationSnapshot BuildSnapshot(string installRoot, IReadOnlyList<string> overlays)
     {
         using var timing = PreviewDiagnostics.MeasureCurrentPhase(
             "BannerlordInstallationIndex.BuildSnapshot.Total");
@@ -64,11 +65,12 @@ public sealed class BannerlordInstallationIndex : IBannerlordInstallationIndex
             SearchOption.TopDirectoryOnly,
             assemblyFiles);
 
-        if (Directory.Exists(modulesPath))
+        var notes = new List<string>();
+        foreach (var module in LayerModules(modulesPath, overlays, notes))
         {
-            foreach (var modulePath in Directory.EnumerateDirectories(modulesPath))
+            var modulePath = module.Directory;
+            modules.Add(module);
             {
-                modules.Add(ModuleAssetOrder.Read(modulePath));
                 AddFiles(
                     Path.Combine(modulePath, "GUI", "Prefabs"),
                     "*.xml",
@@ -96,7 +98,32 @@ public sealed class BannerlordInstallationIndex : IBannerlordInstallationIndex
             NormalizeAndSort(prefabFiles),
             NormalizeAndSort(brushFiles),
             NormalizeAndSort(spriteDataFiles),
-            NormalizeAndSort(assemblyFiles)) { Modules = modules.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToArray() };
+            NormalizeAndSort(assemblyFiles)) { Modules = modules.OrderBy(m => m.Id, StringComparer.OrdinalIgnoreCase).ToArray(), OverlayNotes = notes };
+    }
+
+    /// <summary>
+    /// Installed modules, then overlay module directories in order. An overlay replaces any earlier module with the
+    /// same Id (installed or an earlier overlay), so the later source wins and the replaced copy takes no part in lookup.
+    /// </summary>
+    private static IEnumerable<BannerlordModule> LayerModules(string modulesPath, IReadOnlyList<string> overlays, List<string> notes)
+    {
+        var layered = new List<BannerlordModule>();
+        if (Directory.Exists(modulesPath))
+            layered.AddRange(Directory.EnumerateDirectories(modulesPath).Select(ModuleAssetOrder.Read));
+        foreach (var overlay in overlays)
+        {
+            if (!File.Exists(Path.Combine(overlay, "SubModule.xml")))
+                throw new DirectoryNotFoundException($"Module directory '{overlay}' has no SubModule.xml.");
+            var module = ModuleAssetOrder.Read(overlay);
+            var replaced = layered.FindIndex(m => m.Id.Equals(module.Id, StringComparison.OrdinalIgnoreCase));
+            if (replaced >= 0)
+            {
+                notes.Add($"Module '{module.Id}' from '{overlay}' replaces '{layered[replaced].Directory}'.");
+                layered.RemoveAt(replaced);
+            }
+            layered.Add(module);
+        }
+        return layered;
     }
 
     private static void AddFiles(

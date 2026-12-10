@@ -18,6 +18,8 @@ public static class CommandLine
     private static readonly CliOption Output = new("--output", "New run directory. It must not exist yet.", Required: true, Value: "<directory>");
     private static readonly CliOption BannerlordRoot = new("--bannerlord-root", "Bannerlord installation folder. Required unless --corpus is given.", Value: "<directory>");
     private static readonly CliOption Corpus = new("--corpus", "Archived portable corpus directory, instead of --bannerlord-root (Structure Only).", Value: "<directory>");
+    private static readonly CliOption Module = new("--module", "Module folder (with SubModule.xml) layered over --bannerlord-root for prefabs, brushes and sprites. A later one replaces an earlier or installed module with the same Id.", Value: "<directory>", Repeatable: true);
+    private static readonly CliOption Prefab = new("--prefab", "Prefab file to load instead of the scenario's PrefabIdentity, which still names the widgets.", Value: "<file>");
     private static readonly CliOption Mode = new("--mode", "StructureOnly (default) or Full. Full also renders actual.png.", Value: "Full|StructureOnly");
     private static readonly CliOption Package = new("--package", "Reference Package PNG root (Full comparisons).", Value: "<directory>");
     private static readonly CliOption GameVersion = new("--game-version", "Game version when the metadata has no manifest.json.", Value: "<version>");
@@ -27,7 +29,7 @@ public static class CommandLine
     public static IReadOnlyList<CliCommand> Commands { get; } =
     [
         new("capture", "Render a Preview Scenario and write review artifacts. Never compares or accepts.",
-            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Mode, GameVersion, ModuleVersion, ArchiveFixtures, Package],
+            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Module, Prefab, Mode, GameVersion, ModuleVersion, ArchiveFixtures, Package],
             "capture --scenario my-screen.json --metadata metadata --output runs/my-screen-1 --bannerlord-root \"C:/Games/Bannerlord\" --mode Full",
             "Prints: Captured <prefab>: <CompletionStatus> (<n> diagnostics, <n> unexplained); <output directory>\n" +
             "Exit code 0 only for Complete.\n" +
@@ -40,12 +42,12 @@ public static class CommandLine
             "  LayoutSha256, ActualSha256 (Full only), Timing, SchemaVersion.\n" +
             "Other artifacts: structure.json, layout.json, behavior-trace.json, actual.png (Full only)."),
         new("compare", "Capture and compare against accepted expectations. Never accepts a baseline.",
-            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Mode, Package, GameVersion, ModuleVersion, ArchiveFixtures,
+            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Module, Prefab, Mode, Package, GameVersion, ModuleVersion, ArchiveFixtures,
                 new("--allow-expected-partial", "Exit 0 when the only difference is an expected Partial result.", Value: null)],
             "compare --scenario my-screen.json --metadata metadata --output runs/compare-1 --bannerlord-root \"C:/Games/Bannerlord\"",
             "Writes report.json and report.md. Full requires a configured, calibrated Reference Package."),
         new("benchmark", "Run the comparison repeatedly and print timing as JSON.",
-            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Mode, Package, GameVersion, ModuleVersion, ArchiveFixtures],
+            [Scenario, Metadata, Output, BannerlordRoot, Corpus, Module, Prefab, Mode, Package, GameVersion, ModuleVersion, ArchiveFixtures],
             "benchmark --scenario my-screen.json --metadata metadata --output runs/bench-1 --corpus test-data/visual-regression/corpus"),
         new("accept", "Baseline Acceptance: copy a reviewed capture into a new metadata directory.",
             [Scenario,

@@ -73,6 +73,12 @@ Write-Output "Capture exit code: $captureExitCode"
 Write-Output "Review artifacts in: $run"
 ```
 
+### A module outside the game folder
+
+To preview a module that is still in its own repository, keep `--bannerlord-root` on the game and add `--module <module folder>`. Point it at the folder that holds `SubModule.xml`, for example `<repo>/_Module`. The module is layered over the installation for prefabs, brushes and sprites. A `--module` replaces an installed module with the same Id, and among repeated `--module` options the later one wins. Each replacement is listed in Diagnostics. The scenario's `PrefabIdentity` (`Modules/<Id>/GUI/Prefabs/...`) and `AssetModule` resolve to the layered module. Brushes and sprites with the same name in different modules follow the game's load order: dependencies load first and later modules override them. The game folder is only read.
+
+`--prefab <file>` loads that prefab file instead of the one named by `PrefabIdentity`. `PrefabIdentity` still names the widgets, so selectors and baselines stay the same. For a file outside every module, set the scenario's `AssetModule` to the module whose brushes and sprites it uses. In Diagnostics, `--module` and `--prefab` paths appear as `{module:N}` and `{prefab}`.
+
 Use a new output directory for every capture. The fresh metadata path has no `manifest.json`, so the explicit game/module versions apply. An existing manifest takes precedence over version arguments. Check that both version values came from the appropriate installed modules.
 
 `capture --mode Full` produces image and structural artifacts without requiring a Reference Screenshot or comparing against one. `StructureOnly` omits the image and cannot support visual review. `compare` checks established expectations; `accept` changes baselines and is not part of routine design capture.

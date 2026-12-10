@@ -69,8 +69,10 @@ public static class Program
         if (command.Name == "capture" && (metadata.GameVersion == "unconfigured" || metadata.ModuleVersion == "unconfigured"))
             throw new InvalidDataException("Capture requires game and module versions, from a manifest or explicit --game-version and --module-version.");
         if (!options.Has("--bannerlord-root") && !options.Has("--corpus")) throw new ArgumentException("Supply --bannerlord-root or --corpus.");
+        if (options.Has("--corpus") && (options.Has("--module") || options.Has("--prefab")))
+            throw new ArgumentException("--module and --prefab need --bannerlord-root; a portable corpus already holds its prefab and assets.");
         using var adapter = new BannerlordPreviewCapture(options.Get("--bannerlord-root", "."),
-            options.Get("--corpus"), options.Get("--archive-fixtures"));
+            options.Get("--corpus"), options.Get("--archive-fixtures"), options.Values("--module"), options.Get("--prefab"));
         var runner = new VisualRegressionRunner(adapter.CaptureAsync, metadataRoot, options.Get("--package"));
         var request = new VisualRegressionRequest(scenario.PrefabIdentity, scenarioPath, mode, metadata, options.Require("--output"));
         if (command.Name == "capture")
