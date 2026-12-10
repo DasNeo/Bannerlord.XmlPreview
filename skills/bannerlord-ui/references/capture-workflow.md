@@ -41,6 +41,8 @@ For example, these collections populate a list and disable a button; replace the
 }
 ```
 
+A `WidgetStates` selector that goes through `ItemTemplate` applies to every generated row. To put one row into a state, name its `__key`: `Window > ListPanel[Id=Rows] > ItemTemplate[Key=b] > ButtonWidget[Id=Row]`. For a list inside a list, give each `ItemTemplate` segment its own key. Validation fails when a key is not in that list's `Lists` entry.
+
 For list syntax, the release/source `docs/images/previews/scenarios/escape-menu.json` is a populated example. When it is unavailable, consult the [source example](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/master/docs/images/previews/scenarios/escape-menu.json). Separate scenarios can represent empty/populated lists, long text, selection, disabled states, and target resolutions as needed.
 
 ## Capture

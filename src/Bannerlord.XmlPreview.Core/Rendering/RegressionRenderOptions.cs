@@ -43,7 +43,7 @@ internal static class RegressionSnapshotProducer
                 {
                     var key = items[i].GetValueOrDefault("__key", i.ToString(System.Globalization.CultureInfo.InvariantCulture));
                     var nextInstance = instance + "/" + path + "=" + key;
-                    using var scope = context.PushBindingScope(items[i], key);
+                    using var scope = context.PushBindingScope(items[i], key, path);
                     children.Add(Visit(child, context, identity, nextInstance));
                 }
             }

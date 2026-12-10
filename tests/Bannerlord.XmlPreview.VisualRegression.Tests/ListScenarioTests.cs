@@ -135,6 +135,74 @@ public sealed class ListScenarioTests
         });
     }
 
+    private const string Estates = "Window > Widget > ListPanel[Id=Estates]";
+    private static Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>> LedgerRows(PrefabDocument document) => new()
+    {
+        [PathOf(document, "Estates")] = [Item("e1", ("Name", "A"), ("IncomeText", "1")), Item("e2", ("Name", "B"), ("IncomeText", "2")), Item("e3", ("Name", "C"), ("IncomeText", "3"))],
+        [PathOf(document, "Crops")] = [Item("c1", ("CropName", "Wheat")), Item("c2", ("CropName", "Grapes"))]
+    };
+    private static Dictionary<string, IReadOnlyDictionary<string, string>> Hover(string selector) =>
+        new() { [selector] = new Dictionary<string, string> { ["IsHovered"] = "true" } };
+    private static string[] States(FrameworkElement root, string id) => Elements(root)
+        .Where(e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == id)
+        .Select(e => PreviewElementDebugProperties.GetPreviewState(e) ?? "Default").ToArray();
+
+    private static IEnumerable<RenderWidgetSnapshot> Flatten(RenderWidgetSnapshot node) => new[] { node }.Concat(node.Children.SelectMany(Flatten));
+
+    [Fact]
+    public void KeyedSelectorPutsOnlyThatRowIntoTheState()
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var (root, diagnostics) = Render(LedgerXml, LedgerRows, states: Hover(Estates + " > ItemTemplate[Key=e2] > ListPanel[Id=Row]"));
+            Assert.Equal(new[] { "Default", "Hovered", "Default" }, States(root, "Row"));
+            // The behavior inputs carry the state for that row only.
+            var rows = Flatten(diagnostics.RenderStructure!.Root).Where(w => w.ExpandedPath.EndsWith("ListPanel[Id=Row]", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(new[] { null, "true", null }, rows.Select(r => r.Properties.GetValueOrDefault("IsHovered")));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void KeyedSelectorsNestForListsInsideLists()
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var (root, _) = Render(LedgerXml, LedgerRows, states: Hover(
+                Estates + " > ItemTemplate[Key=e2] > ListPanel[Id=Row] > ListPanel[Id=Crops] > ItemTemplate[Key=c2] > TextWidget[Id=Crop]"));
+            // Rows e1, e2, e3 each generate crops c1, c2.
+            Assert.Equal(new[] { "Default", "Default", "Default", "Hovered", "Default", "Default" }, States(root, "Crop"));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void SelectorWithoutKeyStillAppliesToEveryRow()
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var (root, _) = Render(LedgerXml, LedgerRows, states: Hover(Estates + " > ItemTemplate > ListPanel[Id=Row]"));
+            Assert.Equal(new[] { "Hovered", "Hovered", "Hovered" }, States(root, "Row"));
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData(Estates + " > ItemTemplate[Key=e9] > ListPanel[Id=Row]", "names row 'e9', which list '" + Estates + "' does not have. Available keys: e1, e2.")]
+    [InlineData("Window > Widget > ListPanel[Id=Other] > ItemTemplate[Key=e1] > Widget", "Lists has no entry for that list")]
+    [InlineData(Estates + " > ItemTemplate[Key=] > ListPanel[Id=Row]", "nonempty key")]
+    public void UnknownRowKeysFailScenarioValidation(string selector, string message)
+    {
+        var scenario = new PreviewScenario
+        {
+            Id = "rows", PrefabIdentity = "modules/x/gui/prefabs/y.xml", CaptureProfile = new("p", 10, 10), Scene = "s", DataState = "d",
+            Lists = new() { [Estates] = [new() { ["__key"] = "e1" }, new() { ["__key"] = "e2" }] },
+            WidgetStates = new() { [selector] = new Dictionary<string, string> { ["IsHovered"] = "true" } }
+        };
+        var error = Assert.Throws<InvalidDataException>(() => ScenarioLoader.Validate(scenario));
+        Assert.Contains(message, error.Message);
+    }
+
     private static IReadOnlyDictionary<string, string> Item(string key, params (string Field, string Value)[] fields)
     {
         var item = new Dictionary<string, string> { ["__key"] = key };

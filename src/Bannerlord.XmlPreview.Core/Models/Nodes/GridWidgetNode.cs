@@ -122,7 +122,7 @@ public class GridWidgetNode : PrefabNode
         {
             var itemBindings = templateItemBindings[itemIndex];
             using var _ = context.PushBindingScope(itemBindings,
-                itemBindings.GetValueOrDefault("__key", itemIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                itemBindings.GetValueOrDefault("__key", itemIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)), PrefabRenderContext.ListPathOf(templateNode));
             var rendered = context.RegisterRenderedNode(templateNode.Name, templateNode.Attributes, parentSize, templateNode.Render(context, parentSize));
             var layoutAttributes = templateNode.Children.FirstOrDefault()?.Attributes ?? templateNode.Attributes;
             context.ApplyFlowLayout(rendered.Element, layoutAttributes);

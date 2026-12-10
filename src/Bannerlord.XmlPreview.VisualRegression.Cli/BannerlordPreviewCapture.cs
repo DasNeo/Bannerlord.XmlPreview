@@ -97,7 +97,7 @@ public sealed class BannerlordPreviewCapture : IDisposable
         var allNodes = Descendants(document.RootNode).ToArray();
         var paths = allNodes.Select(n => n.Attributes.GetValueOrDefault(PrefabVisualTreeHelper.DebugWidgetPathAttributeName, n.Name)).ToHashSet(StringComparer.Ordinal);
         foreach (var path in scenario.WidgetStates.Keys.Concat(scenario.Lists.Keys))
-            if (!paths.Contains(path)) throw new InvalidScenarioException("Scenario selector did not match an expanded widget: " + path);
+            if (!paths.Contains(ScenarioLoader.ExpandedPathOf(path))) throw new InvalidScenarioException("Scenario selector did not match an expanded widget: " + path);
         if (scenario.ScopeWidgetTypes.Length > 0)
         {
             var targets = allNodes.Where(n => scenario.ScopeWidgetTypes.Contains(n.Name, StringComparer.Ordinal)).ToArray();
