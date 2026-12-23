@@ -83,7 +83,7 @@ Both release packages include `Bannerlord.XmlPreview.VisualRegression.Cli.exe` f
 
 **Compare Reference** opens an image comparison for the current scenario, with reference, actual, side-by-side, overlay, and diff views. Shared zoom and pan help inspect differences. Its uncalibrated default does not certify in-game fidelity.
 
-**Open Comparison Report** opens saved Visual Regression artifacts for the active saved scenario. A Full run includes pixel comparison; a Structure Only report records pixels as `NotRun` and has no image comparison views. See the [Visual Regression workflow](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/main/test-data/visual-regression/README.md) for preparing reference packages and running comparisons.
+**Open Comparison Report** opens saved Visual Regression artifacts for the active saved scenario. A Full run includes pixel comparison; a Structure Only report records pixels as `NotRun` and has no image comparison views. See the [Visual Regression workflow](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/master/test-data/visual-regression/README.md) for preparing reference packages and running comparisons.
 
 ## Understand preview limits
 
@@ -116,7 +116,7 @@ From the extracted application folder:
 
 This project was developed with assistance from AI coding tools. The maintainer is responsible for the published code, testing, and releases.
 
-For building, testing, architecture, and release instructions, see [Contributing](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/main/CONTRIBUTING.md).
+For building, testing, architecture, and release instructions, see [Contributing](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/master/CONTRIBUTING.md).
 
 ## License
 
