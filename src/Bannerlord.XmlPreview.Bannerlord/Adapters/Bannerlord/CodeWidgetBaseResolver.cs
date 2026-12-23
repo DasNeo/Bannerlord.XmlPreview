@@ -37,15 +37,19 @@ public sealed class CodeWidgetBaseResolver(IAppSettingsService settings, IBanner
     public static IEnumerable<string> RenderableBaseNames => RenderableBases.Values.Order(StringComparer.Ordinal);
 
     private readonly object _sync = new();
+    private readonly AssemblyCache _assemblies = new();
     private MetadataIndex? _index;
 
     public bool TryResolve(string widgetName, out CodeWidgetBase result)
     {
+        result = null!;
+        // Names of included prefabs, such as Standard.Window, are never class names.
+        if (widgetName.Contains('.')) return false;
         var installation = installationIndex.GetSnapshot(Path.GetFullPath(settings.BannerlordInstallRoot));
         CodeWidgetBase? found;
         lock (_sync)
         {
-            if (!ReferenceEquals(_index?.Installation, installation)) _index = new(installation);
+            if (!ReferenceEquals(_index?.Installation, installation)) _index = new(installation, _assemblies);
             found = _index.Resolve(widgetName);
         }
         result = found!;
@@ -62,8 +66,27 @@ public sealed class CodeWidgetBaseResolver(IAppSettingsService settings, IBanner
         public Dictionary<string, TypeEntry> Types { get; } = new(StringComparer.Ordinal);
     }
 
+    /// <summary>Keeps the types of unchanged files, because every reload in the app rebuilds the index.</summary>
+    private sealed class AssemblyCache
+    {
+        private readonly Dictionary<(string Path, bool Trusted), (DateTime Written, long Length, AssemblyEntry Assembly)> _entries = [];
+
+        public AssemblyEntry? Read(string path, bool trusted)
+        {
+            var file = new FileInfo(path);
+            if (!file.Exists) return null;
+            var (written, length) = (file.LastWriteTimeUtc, file.Length);
+            if (_entries.TryGetValue((path, trusted), out var entry) && entry.Written == written && entry.Length == length) return entry.Assembly;
+            // Unreadable files are tried again, since a build may still be writing them.
+            if (MetadataIndex.Read(path, trusted) is not { } assembly) return null;
+            _entries[(path, trusted)] = (written, length, assembly);
+            return assembly;
+        }
+    }
+
     private sealed class MetadataIndex
     {
+        private readonly AssemblyCache _cache;
         private readonly Dictionary<string, string> _gamePaths = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, AssemblyEntry?> _gameAssemblies = new(StringComparer.OrdinalIgnoreCase);
         private readonly ILookup<string, AssemblyEntry> _modAssemblies;
@@ -72,8 +95,9 @@ public sealed class CodeWidgetBaseResolver(IAppSettingsService settings, IBanner
 
         public BannerlordInstallationSnapshot Installation { get; }
 
-        public MetadataIndex(BannerlordInstallationSnapshot installation)
+        public MetadataIndex(BannerlordInstallationSnapshot installation, AssemblyCache cache)
         {
+            _cache = cache;
             using var timing = PreviewDiagnostics.MeasureCurrentPhase("CodeWidgetBaseResolver.BuildIndex.Total");
             Installation = installation;
             var mods = new List<AssemblyEntry>();
@@ -82,7 +106,7 @@ public sealed class CodeWidgetBaseResolver(IAppSettingsService settings, IBanner
                 // Game assemblies are read only when a mod type refers to them.
                 if (BannerlordWidgetMetadataTrust.IsTrustedAssemblyPath(installation.InstallRoot, path))
                     _gamePaths.TryAdd(Path.GetFileNameWithoutExtension(path), path);
-                else if (Read(path, false) is { } assembly) mods.Add(assembly);
+                else if (cache.Read(path, false) is { } assembly) mods.Add(assembly);
             }
             _modAssemblies = mods.ToLookup(a => a.Name, StringComparer.OrdinalIgnoreCase);
             _modTypes = mods.SelectMany(a => a.Types.Values).ToLookup(t => SimpleName(t.FullName), StringComparer.Ordinal);
@@ -138,10 +162,10 @@ public sealed class CodeWidgetBaseResolver(IAppSettingsService settings, IBanner
         private AssemblyEntry? GameAssembly(string name)
         {
             if (_gameAssemblies.TryGetValue(name, out var assembly)) return assembly;
-            return _gameAssemblies[name] = _gamePaths.TryGetValue(name, out var path) ? Read(path, true) : null;
+            return _gameAssemblies[name] = _gamePaths.TryGetValue(name, out var path) ? _cache.Read(path, true) : null;
         }
 
-        private static AssemblyEntry? Read(string path, bool trusted)
+        internal static AssemblyEntry? Read(string path, bool trusted)
         {
             try
             {

@@ -29,6 +29,11 @@ public sealed class BannerlordWidgetNodeFactory : IWidgetNodeFactory
                new FallbackNode(name, attributes, children);
     }
 
+    private static readonly IReadOnlyDictionary<string, string> NoAttributes = new Dictionary<string, string>();
+
+    /// <summary>True for names the preview handles itself, so they never need a lookup in mod assemblies.</summary>
+    internal static bool IsBuiltIn(string name) => CreateBuiltInNode(name, NoAttributes, []) is not null;
+
     private static PrefabNode? CreateBuiltInNode(
         string name,
         IReadOnlyDictionary<string, string> attributes,

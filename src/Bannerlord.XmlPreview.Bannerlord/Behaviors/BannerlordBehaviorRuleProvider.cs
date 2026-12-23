@@ -17,7 +17,7 @@ public sealed class BannerlordBehaviorRuleProvider(IBannerlordWidgetReflectionSe
         var caps = ImmutableHashSet.CreateBuilder<string>(StringComparer.Ordinal);
         var renderedAsBase = false;
         // Fallback nodes keep their placeholder, so behavior rules for their base types must not apply.
-        if (bases.Count == 0 && node is not FallbackNode && codeWidgets is not null &&
+        if (bases.Count == 0 && node is not FallbackNode && codeWidgets is not null && !BannerlordWidgetNodeFactory.IsBuiltIn(node.Name) &&
             codeWidgets.TryResolve(node.Name, out var codeWidget) && codeWidget.RenderBase is { } renderBase)
         {
             bases.UnionWith(codeWidget.BaseTypes);
