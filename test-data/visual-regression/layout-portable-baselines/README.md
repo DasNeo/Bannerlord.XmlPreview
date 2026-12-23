@@ -13,4 +13,5 @@ from `textwidget-portable-baselines` and updates one Structure Only case:
 
 The other eight cases keep their previous accepted expectations. Prior sets are
 preserved. No Reference Screenshots, pixel tolerance or pixel acceptance are
-included. The portable Native suite uses this set.
+included. The portable Native suite now
+uses `wrapping-portable-baselines`.

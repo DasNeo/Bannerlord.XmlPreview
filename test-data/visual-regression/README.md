@@ -6,12 +6,12 @@ Required validation consists of all nine portable and installed-game Structure O
 
 The directories below are relative to `test-data/visual-regression/`. The implementation is in `src/Bannerlord.XmlPreview.VisualRegression/` and `src/Bannerlord.XmlPreview.VisualRegression.Cli/`; automated tests are in `tests/Bannerlord.XmlPreview.VisualRegression.Tests/`. See the [repository layout](../../CONTRIBUTING.md#repository-layout) for the complete project structure.
 
-- `v1.5.7-scenarios/`, `v1.5.7-native-baselines/`, `v1.5.7-image-baselines/`, and `v1.5.7-sandbox-baselines/`: the current installed-game suite: nine Native cases, two scoped image cases and four SandBox cases. Mods are excluded because they change independently of the game. The [native package README](v1.5.7-native-baselines/README.md) records what changed.
+- `v1.5.7-scenarios/`, `v1.5.7-wrapping-native-baselines/`, `v1.5.7-image-baselines/`, and `v1.5.7-sandbox-baselines/`: the current installed-game suite: nine Native cases, two scoped image cases and four SandBox cases. Mods are excluded because they change independently of the game. The [native package README](v1.5.7-wrapping-native-baselines/README.md) records its latest change; it starts from the retained [`v1.5.7-native-baselines/`](v1.5.7-native-baselines/README.md).
 - `scenarios/`: historical v1.4.7 version-1-schema scenarios for the installed Native prefabs. Every binding has an explicit value. Every template list contains one item with a stable `__key`. Scene, data state, root selector and exact Expected Warnings are recorded.
 - `native-baselines/`: historical v1.4.7 normalized structure and Key Bounds expectations for the renderer and assets at that time. PNG entries and global Pixel Tolerance are deliberately absent. These expectations establish a regression starting point; they do not certify matching in-game structure or pixels.
 - `corpus/`: compressed, expanded prefab model data, resolved properties and references, brush/sprite metadata, original source SHA-256 and module version. No game DLLs or reference PNGs are included. The corpus was exported from the installed Native prefabs through the production loader; includes and templates have already been resolved. It is an input fixture, not a recorded render outcome.
-- `m3-portable-scenarios/` and `layout-portable-baselines/`: the current nine-case portable suite used by the validation script and CI. Core renders archived model and asset metadata; sprite pixels are transparent dimension-preserving stand-ins. This profile supports only Structure Only. Bounds allow 0.5 pixels for Windows font measurement rounding; the native profile uses zero tolerance.
-- `portable-scenarios/`, `portable-baselines/`, `m2-portable-baselines/`, `m3-portable-baselines/`, `issue-6-portable-baselines/`, `presentation-portable-baselines/`, and `textwidget-portable-baselines/`: historical immutable inputs and expectations retained for comparison. Package READMEs explain accepted changes; use the current script defaults for routine validation.
+- `m3-portable-scenarios/` and `wrapping-portable-baselines/`: the current nine-case portable suite used by the validation script and CI. Core renders archived model and asset metadata; sprite pixels are transparent dimension-preserving stand-ins. This profile supports only Structure Only. Bounds allow 0.5 pixels for Windows font measurement rounding; the native profile uses zero tolerance.
+- `portable-scenarios/`, `portable-baselines/`, `m2-portable-baselines/`, `m3-portable-baselines/`, `issue-6-portable-baselines/`, `presentation-portable-baselines/`, `textwidget-portable-baselines/`, and `layout-portable-baselines/`: historical immutable inputs and expectations retained for comparison. Package READMEs explain accepted changes; use the current script defaults for routine validation.
 - `m3-scenarios/`, `m3-native-baselines/`, and `m3-mod-baselines/`: historical v1.4.7 installed image-family cases, described in the [image scenario guide](m3-scenarios/README.md).
 - `issue-11-native-baselines/`: historical v1.4.7 installed Native image-family expectations, with the reviewed conversation margin correction. The original M3 package remains immutable.
 
@@ -48,7 +48,7 @@ Generate a preview image automatically for occasional inspection of fonts, color
 
 ```powershell
 $cli = 'src/Bannerlord.XmlPreview.VisualRegression.Cli/bin/Debug/net10.0-windows/Bannerlord.XmlPreview.VisualRegression.Cli.dll'
-dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-native-baselines --output C:/temp/options-review --bannerlord-root $game --mode Full
+dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-wrapping-native-baselines --output C:/temp/options-review --bannerlord-root $game --mode Full
 ```
 
 This writes `actual.png` and structural artifacts without reading a screenshot package, calibrating, comparing or accepting references. It returns success only for a complete capture. The preview image is review evidence, not an in-game reference or a visual-fidelity certification.
@@ -78,8 +78,8 @@ If the captured game scene requires different scenario data, update that scenari
 ## Explicit acceptance into a new package
 
 ```powershell
-dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-native-baselines --output C:/temp/options-candidate --bannerlord-root $game --mode Full
-dotnet $cli accept --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --candidate C:/temp/options-candidate --metadata test-data/visual-regression/v1.5.7-native-baselines --destination "$references/metadata-v1" --reference "$references/samples/options/1.png" --package-destination "$references/png-v1" --calibration "$references/calibration.json"
+dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-wrapping-native-baselines --output C:/temp/options-candidate --bannerlord-root $game --mode Full
+dotnet $cli accept --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --candidate C:/temp/options-candidate --metadata test-data/visual-regression/v1.5.7-wrapping-native-baselines --destination "$references/metadata-v1" --reference "$references/samples/options/1.png" --package-destination "$references/png-v1" --calibration "$references/calibration.json"
 ```
 
 Acceptance requires a complete capture matching scenario metadata, exact Expected Warnings and capture hashes. It identifies the in-game reference, actual, diff, overlay, metrics and masked count. It copies the chosen in-game PNG, records its hash with the scenario and snapshot hashes, and publishes a new immutable manifest. It never replaces a screenshot with the renderer's actual PNG or overwrites a package. The selected PNG must be one of the five calibrated samples for that case. Pure Structure Only acceptance is permitted without PNGs, but cannot silently discard an existing PNG package.

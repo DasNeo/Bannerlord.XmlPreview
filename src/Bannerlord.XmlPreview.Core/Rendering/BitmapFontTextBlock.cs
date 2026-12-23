@@ -23,23 +23,118 @@ public sealed class BitmapFontTextBlock : FrameworkElement
     {
         if (BitmapFont is not { } font) return new Size();
         layout.Clear();
-        double x = 0, y = 0, max = 0;
+        double y = 0, max = 0;
         var scale = FontSize / font.Size;
-        var previous = -1;
+        var line = new List<Token>();
         foreach (var rune in Text.EnumerateRunes())
         {
             if (rune.Value == '\r') continue;
-            if (rune.Value == '\n') { max = Math.Max(max, x); x = 0; y += font.LineHeight * scale; previous = -1; continue; }
-            if (!font.Glyphs.TryGetValue(rune.Value, out var glyph) && !font.Glyphs.TryGetValue(63, out glyph)) continue;
-            var kern = font.Kerning.GetValueOrDefault((previous, glyph.Id)) * scale;
-            if (TextWrapping != TextWrapping.NoWrap && x > 0 && x + kern + glyph.Advance * scale > constraint.Width)
-            { max = Math.Max(max, x); x = 0; y += font.LineHeight * scale; kern = 0; }
-            x += kern;
-            layout.Add((glyph, x, y)); x += glyph.Advance * scale; previous = glyph.Id;
+            if (rune.Value != '\n')
+            {
+                if (CreateToken(font, rune.Value, scale) is { } token) line.Add(token);
+                continue;
+            }
+            LayOutParagraph(font, line, scale, constraint.Width, ref y, ref max);
+            y += font.LineHeight * scale;
+            line.Clear();
         }
-        var lineWidth = Math.Max(max, x);
-        return new(Math.Min(constraint.Width, lineWidth), y + font.LineHeight * scale);
+        LayOutParagraph(font, line, scale, constraint.Width, ref y, ref max);
+        return new(Math.Min(constraint.Width, max), y + font.LineHeight * scale);
     }
+
+    private readonly record struct Token(int Rune, BitmapFontGlyph? Glyph, double Advance)
+    {
+        // Non-breaking spaces are deliberately absent: the game never breaks a line at them.
+        public bool AllowsBreakAfter => Rune is ' ' or ZeroWidthSpace;
+    }
+
+    private const int ZeroWidthSpace = 0x200B;
+    private const int Hyphen = '-';
+    // Text is measured again at its own measured width; rounding must not wrap it then.
+    private const double Tolerance = 1e-6;
+
+    private static Token? CreateToken(BitmapFontDefinition font, int rune, double scale)
+    {
+        if (rune == ZeroWidthSpace) return new(rune, null, 0);
+        if (!font.Glyphs.TryGetValue(rune, out var glyph) && !font.Glyphs.TryGetValue(63, out glyph)) return null;
+        return new(rune, glyph, glyph.Advance * scale);
+    }
+
+    /// <summary>
+    /// Wraps like the game: a word that does not fit moves to the next line, and a word too long for any line
+    /// is split with a hyphen where the current line ends. Spaces never wrap and may extend past the edge.
+    /// </summary>
+    private void LayOutParagraph(BitmapFontDefinition font, List<Token> tokens, double scale, double width, ref double y, ref double max)
+    {
+        var positions = new double[tokens.Count];
+        var lineStart = 0;
+        var wordStart = 0;
+        var x = 0d;
+        for (var i = 0; i < tokens.Count;)
+        {
+            var token = tokens[i];
+            var kern = i > lineStart ? Kerning(font, tokens[i - 1], token, scale) : 0;
+            if (TextWrapping == TextWrapping.NoWrap || i == lineStart || token.AllowsBreakAfter || x + kern + token.Advance <= width + Tolerance)
+            {
+                positions[i] = x + kern;
+                x += kern + token.Advance;
+                i++;
+                if (token.AllowsBreakAfter) wordStart = i;
+                continue;
+            }
+
+            var next = i;
+            Token? hyphen = null;
+            if (wordStart > lineStart && WordWidth(tokens, wordStart) <= width) next = wordStart;
+            else if (NeedsHyphen(tokens, i) && CreateToken(font, Hyphen, scale) is { } separator)
+            {
+                // The hyphen has to fit as well, so the last character may move down to make room for it.
+                if (x + separator.Advance > width && i - lineStart > 1) next = i - 1;
+                if (LineEnd(tokens, positions, next) + separator.Advance <= width && NeedsHyphen(tokens, next)) hyphen = separator;
+            }
+
+            CommitLine(tokens, positions, lineStart, next, hyphen, y, ref max);
+            y += font.LineHeight * scale;
+            lineStart = i = next;
+            x = 0;
+        }
+        CommitLine(tokens, positions, lineStart, tokens.Count, null, y, ref max);
+    }
+
+    private static double Kerning(BitmapFontDefinition font, Token previous, Token current, double scale) =>
+        previous.Glyph is { } left && current.Glyph is { } right ? font.Kerning.GetValueOrDefault((left.Id, right.Id)) * scale : 0;
+
+    // The game includes the space that follows a word when it decides whether the word fits on a line of its own.
+    private static double WordWidth(List<Token> tokens, int start)
+    {
+        var total = 0d;
+        for (var i = start; i < tokens.Count; i++)
+        {
+            total += tokens[i].Advance;
+            if (tokens[i].AllowsBreakAfter) break;
+        }
+        return total;
+    }
+
+    private static bool NeedsHyphen(List<Token> tokens, int split) =>
+        !tokens[split - 1].AllowsBreakAfter && tokens[split - 1].Rune != Hyphen && tokens[split].Rune != Hyphen;
+
+    private static double LineEnd(List<Token> tokens, double[] positions, int end) => positions[end - 1] + tokens[end - 1].Advance;
+
+    private void CommitLine(List<Token> tokens, double[] positions, int start, int end, Token? hyphen, double y, ref double max)
+    {
+        if (end <= start) return;
+        for (var i = start; i < end; i++)
+            if (tokens[i].Glyph is { } glyph) layout.Add((glyph, positions[i], y));
+        var width = LineEnd(tokens, positions, end);
+        if (hyphen is { Glyph: { } hyphenGlyph } separator)
+        {
+            layout.Add((hyphenGlyph, width, y));
+            width += separator.Advance;
+        }
+        max = Math.Max(max, width);
+    }
+
     protected override void OnRender(DrawingContext drawing)
     {
         if (BitmapFont is not { } font) return;
