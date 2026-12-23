@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.Loader;
 using Bannerlord.XmlPreview.Adapters.Bannerlord;
+using Bannerlord.XmlPreview.Behaviors.Bannerlord;
 using Bannerlord.XmlPreview.Interfaces;
 using Bannerlord.XmlPreview.Models;
 using Bannerlord.XmlPreview.Models.Nodes;
@@ -98,6 +99,44 @@ public sealed class CodeWidgetBaseTests(CodeWidgetBaseTests.Game game) : IClassF
         var result = await Capture($"""<OverlayPanel WidthSizePolicy="{Panel}"/>""", game.Overlay);
         Assert.Contains(result.Diagnostics, d => d.Message.Contains("Code Widget 'OverlayPanel' is rendered as its standard base type 'ListPanel'"));
         AssertNoModAssemblyIsLoaded();
+    }
+
+    [Theory]
+    [InlineData("Window")]
+    [InlineData("ItemTemplate")]
+    [InlineData("ListPanel")]
+    [InlineData("ScrollablePanel")]
+    public void BuiltInNamesNeverReadModAssemblies(string name)
+    {
+        var attributes = new Dictionary<string, string>();
+        var node = new BannerlordWidgetNodeFactory(game.Reflection(), new Unexpected()).CreateNode(name, attributes, []);
+        Assert.NotEmpty(new BannerlordBehaviorRuleProvider(null, new Unexpected()).Describe(node).Capabilities);
+    }
+
+    [Fact]
+    public void AnUnchangedAssemblyIsReadOnceAndAChangedOneAgain()
+    {
+        using var own = new Game();
+        var installation = new BannerlordInstallationIndex();
+        var resolver = new CodeWidgetBaseResolver(new Settings(own.Install), installation);
+        var file = new FileInfo(Path.Combine(own.Install, "Modules", "Other", "bin", "Win64_Shipping_Client", "CodeWidgetTest.Other.dll"));
+        var written = file.LastWriteTimeUtc;
+        Assert.True(resolver.TryResolve("OtherDerived", out _));
+
+        // Unreadable content behind an unchanged time and length shows whether the file is read again.
+        File.WriteAllBytes(file.FullName, new byte[file.Length]);
+        File.SetLastWriteTimeUtc(file.FullName, written);
+        installation.Invalidate();
+        Assert.True(resolver.TryResolve("OtherDerived", out _));
+
+        File.SetLastWriteTimeUtc(file.FullName, written.AddSeconds(2));
+        installation.Invalidate();
+        Assert.False(resolver.TryResolve("OtherDerived", out _));
+    }
+
+    private sealed class Unexpected : ICodeWidgetBaseResolver
+    {
+        public bool TryResolve(string widgetName, out CodeWidgetBase result) => throw new InvalidOperationException($"'{widgetName}' was looked up in mod assemblies.");
     }
 
     private static string ScrollPrefab(string type) => $"""
