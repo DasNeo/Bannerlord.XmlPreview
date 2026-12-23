@@ -43,7 +43,7 @@ public sealed class GauntletStackLayoutPanel : Panel
                 continue;
             }
 
-            child.Measure(CreateChildMeasureSize(availableSize, orientation, double.NaN));
+            child.Measure(WithoutLimitOnFixedAxes(child, CreateChildMeasureSize(availableSize, orientation, double.NaN)));
             occupiedPrimary += GetPrimarySize(child.DesiredSize, orientation);
             occupiedSecondary = Math.Max(occupiedSecondary, GetSecondarySize(child.DesiredSize, orientation));
         }
@@ -69,10 +69,10 @@ public sealed class GauntletStackLayoutPanel : Panel
                         ? remainingPrimary * stretchChild.PrimaryStretchRatio / remainingRatio
                     : remainingPrimary;
 
-            stretchChild.Child.Measure(CreateChildMeasureSize(
+            stretchChild.Child.Measure(WithoutLimitOnFixedAxes(stretchChild.Child, CreateChildMeasureSize(
                 availableSize,
                 orientation,
-                allocatedPrimary));
+                allocatedPrimary)));
 
             var measuredPrimary = GetPrimarySize(stretchChild.Child.DesiredSize, orientation);
             occupiedPrimary += measuredPrimary;
@@ -88,8 +88,16 @@ public sealed class GauntletStackLayoutPanel : Panel
             totalStretchRatio = Math.Max(0d, totalStretchRatio - stretchChild.PrimaryStretchRatio);
         }
 
-        return CreateSize(orientation, occupiedPrimary, occupiedSecondary);
+        var occupied = CreateSize(orientation, occupiedPrimary, occupiedSecondary);
+        return new Size(
+            LimitToOwnSize(occupied.Width, availableSize.Width, Width, MaxWidth),
+            LimitToOwnSize(occupied.Height, availableSize.Height, Height, MaxHeight));
     }
+
+    // Children never enlarge a sized Gauntlet panel. Reporting their overflow as desired size would make WPF
+    // arrange the panel at the overflowing size and then clip it, even without ClipContents.
+    private static double LimitToOwnSize(double occupied, double available, double explicitSize, double maximum) =>
+        Math.Min(occupied, double.IsNaN(explicitSize) ? maximum : available);
 
     protected override Size ArrangeOverride(Size finalSize)
     {
@@ -125,8 +133,10 @@ public sealed class GauntletStackLayoutPanel : Panel
             // WPF DesiredSize and Arrange slots already include Margin and alignment.
             var primarySpan = GetPrimarySize(child.DesiredSize, orientation);
             var primaryStart = reverse ? currentPrimary - primarySpan : currentPrimary;
-            child.Arrange(CreateRect(orientation, primaryStart, 0, Math.Max(0, primarySpan),
-                Math.Max(0, GetSecondarySize(finalSize, orientation))));
+            var secondaryAvailable = Math.Max(0, GetSecondarySize(finalSize, orientation));
+            var secondarySpan = Math.Max(secondaryAvailable, GetSecondarySize(child.DesiredSize, orientation));
+            var secondaryStart = (secondaryAvailable - secondarySpan) * GetSecondaryAlignment(child, orientation);
+            child.Arrange(CreateRect(orientation, primaryStart, secondaryStart, Math.Max(0, primarySpan), secondarySpan));
             currentPrimary += reverse ? -primarySpan - spacing : primarySpan + spacing;
         }
 
@@ -197,6 +207,17 @@ public sealed class GauntletStackLayoutPanel : Panel
 
         return CreateSize(orientation, primary, secondary);
     }
+
+    // WPF clamps DesiredSize to the measure size and clips the rest. An explicitly sized child is measured without
+    // a limit so it can overflow the panel as it does in the game; a stretching child keeps to its allocation.
+    private static Size WithoutLimitOnFixedAxes(FrameworkElement child, Size size) => new(
+        double.IsNaN(child.Width) || GauntletLayoutProperties.GetWidthSizePolicy(child) == "StretchToParent" ? size.Width : double.PositiveInfinity,
+        double.IsNaN(child.Height) || GauntletLayoutProperties.GetHeightSizePolicy(child) == "StretchToParent" ? size.Height : double.PositiveInfinity);
+
+    /// <summary>The share of cross-axis overflow that extends past the start edge.</summary>
+    private static double GetSecondaryAlignment(FrameworkElement child, Orientation orientation) => orientation == Orientation.Horizontal
+        ? child.VerticalAlignment switch { VerticalAlignment.Center => 0.5, VerticalAlignment.Bottom => 1, _ => 0 }
+        : child.HorizontalAlignment switch { HorizontalAlignment.Center => 0.5, HorizontalAlignment.Right => 1, _ => 0 };
 
     private static double GetPrimarySize(Size size, Orientation orientation) => orientation == Orientation.Horizontal ? size.Width : size.Height;
     private static double GetSecondarySize(Size size, Orientation orientation) => orientation == Orientation.Horizontal ? size.Height : size.Width;

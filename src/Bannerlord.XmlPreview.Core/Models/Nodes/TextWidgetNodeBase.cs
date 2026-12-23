@@ -69,9 +69,10 @@ public abstract class TextWidgetNodeBase : PrefabNode
         var heightCoversContent = context.UsesCoverChildren(Attributes, "HeightSizePolicy");
         var maxWidth = context.ResolveDouble(Attributes, "MaxWidth", 0d);
         var maxHeight = context.ResolveDouble(Attributes, "MaxHeight", 0d);
+        // Like the game, CoverChildren text wraps at its own MaxWidth, not at the size its parent has so far.
         textVisual.Measure(new Size(
-            widthCoversContent && maxWidth <= 0d
-                ? double.PositiveInfinity
+            widthCoversContent
+                ? maxWidth > 0d ? maxWidth : double.PositiveInfinity
                 : textMeasureInput.Width,
             heightCoversContent && maxHeight <= 0d
                 ? double.PositiveInfinity

@@ -14,4 +14,4 @@ The other eight cases keep their previous accepted expectations. Prior sets are
 preserved. The explicit `accept` command verified the candidate's scenario,
 structure/layout hashes, completion and Diagnostics before producing this set.
 No Reference Screenshots, pixel tolerance or pixel acceptance are included. The
-portable Native suite now uses `layout-portable-baselines`.
+next set is `layout-portable-baselines`.

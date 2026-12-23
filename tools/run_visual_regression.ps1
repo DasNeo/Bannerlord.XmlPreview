@@ -20,7 +20,7 @@ $portable = [string]::IsNullOrWhiteSpace($BannerlordRoot)
 if ($portable -and $Mode -eq 'Full') { throw 'Full requires -BannerlordRoot; portable metadata fixtures cannot compare pixels.' }
 $scenarioDirectory = if ($portable) { Join-Path $data 'm3-portable-scenarios' } else { Join-Path $data 'v1.5.7-scenarios' }
 if ([string]::IsNullOrWhiteSpace($MetadataRoot)) {
-    $MetadataRoot = if ($portable) { Join-Path $data 'layout-portable-baselines' } else { Join-Path $data 'v1.5.7-native-baselines' }
+    $MetadataRoot = if ($portable) { Join-Path $data 'wrapping-portable-baselines' } else { Join-Path $data 'v1.5.7-wrapping-native-baselines' }
 }
 New-Item -ItemType Directory -Path $OutputRoot -Force | Out-Null
 $summary = [System.Collections.Generic.List[string]]::new()
