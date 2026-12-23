@@ -7,10 +7,14 @@ namespace Bannerlord.XmlPreview.Adapters.Bannerlord;
 public sealed class BannerlordWidgetNodeFactory : IWidgetNodeFactory
 {
     private readonly IBannerlordWidgetReflectionService _reflectionService;
+    private readonly ICodeWidgetBaseResolver? _codeWidgets;
 
-    public BannerlordWidgetNodeFactory(IBannerlordWidgetReflectionService reflectionService)
+    public BannerlordWidgetNodeFactory(
+        IBannerlordWidgetReflectionService reflectionService,
+        ICodeWidgetBaseResolver? codeWidgets = null)
     {
         _reflectionService = reflectionService;
+        _codeWidgets = codeWidgets;
     }
 
     public PrefabNode CreateNode(
@@ -19,7 +23,9 @@ public sealed class BannerlordWidgetNodeFactory : IWidgetNodeFactory
         IReadOnlyList<PrefabNode> children)
     {
         return CreateBuiltInNode(name, attributes, children) ??
-               CreateInheritedWidgetNode(name, attributes, children) ??
+               CreateCodeWidgetNode(name, attributes, children) ??
+               CreateNodeByNameSuffix(name, attributes, children) ??
+               CreateInheritedWidgetNode(name, ResolveRenderKind(name), attributes, children) ??
                new FallbackNode(name, attributes, children);
     }
 
@@ -46,6 +52,32 @@ public sealed class BannerlordWidgetNodeFactory : IWidgetNodeFactory
             "Widget" => new WidgetNode(attributes, children),
             "BrushWidget" => new BrushWidgetNode(attributes, children),
             "ScrollablePanel" => new WidgetNode(name, attributes, children),
+            _ => null
+        };
+    }
+
+    /// <summary>A mod class renders as its standard base. One without a usable base keeps the placeholder, whatever its name ends with.</summary>
+    private PrefabNode? CreateCodeWidgetNode(
+        string name,
+        IReadOnlyDictionary<string, string> attributes,
+        IReadOnlyList<PrefabNode> children)
+    {
+        if (_codeWidgets is null ||
+            _reflectionService.TryGetWidgetType(name, out _) ||
+            !_codeWidgets.TryResolve(name, out var codeWidget))
+            return null;
+        return codeWidget.RenderBase is { } renderBase
+            ? CreateInheritedWidgetNode(name, ResolveRenderKind(renderBase), attributes, children)
+            : new FallbackNode(name, attributes, children);
+    }
+
+    private static PrefabNode? CreateNodeByNameSuffix(
+        string name,
+        IReadOnlyDictionary<string, string> attributes,
+        IReadOnlyList<PrefabNode> children)
+    {
+        return name switch
+        {
             _ when string.Equals(name, "ScrollbarWidget", StringComparison.OrdinalIgnoreCase) ||
                    name.EndsWith("ScrollbarWidget", StringComparison.OrdinalIgnoreCase) =>
                 new ScrollbarWidgetNode(name, attributes, children),
@@ -58,12 +90,12 @@ public sealed class BannerlordWidgetNodeFactory : IWidgetNodeFactory
         };
     }
 
-    private PrefabNode? CreateInheritedWidgetNode(
+    private static PrefabNode? CreateInheritedWidgetNode(
         string name,
+        BannerlordWidgetRenderKind renderKind,
         IReadOnlyDictionary<string, string> attributes,
         IReadOnlyList<PrefabNode> children)
     {
-        var renderKind = ResolveRenderKind(name);
         return renderKind switch
         {
             BannerlordWidgetRenderKind.Widget => new WidgetNode(name, attributes, children),

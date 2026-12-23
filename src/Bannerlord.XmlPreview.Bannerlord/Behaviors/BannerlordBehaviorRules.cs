@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using Bannerlord.XmlPreview.Adapters.Bannerlord;
 using Bannerlord.XmlPreview.Core.Behaviors;
 
 namespace Bannerlord.XmlPreview.Behaviors.Bannerlord;
@@ -10,6 +11,8 @@ public static partial class BannerlordBehaviorRules
     // v1.5.7 replaced BoolStateChangerWidget with BoolStateChangerBrushWidget; the properties and state logic are the same.
     private static readonly (string Type, string Suffix)[] BooleanStateTypes =
         [("BoolStateChangerWidget", ""), ("BoolStateChangerBrushWidget", "-brush")];
+    /// <summary>Capability prefix, followed by the standard base type a mod class is rendered as.</summary>
+    internal const string CodeWidgetBaseCapability = "code-widget-base:";
     public static ImmutableArray<BehaviorRule> All { get; } = Build();
     private static ImmutableArray<BehaviorRule> Build()
     {
@@ -66,6 +69,8 @@ public static partial class BannerlordBehaviorRules
         Add("instantiate.code", BehaviorPhase.Instantiate, new(Capability: "code-widget"), new Placeholder());
         Add("support.unknown", BehaviorPhase.Inspect, new(Capability: "unknown"), new Partial("Unknown widget rendered as a visible placeholder."));
         Add("support.code", BehaviorPhase.Inspect, new(Capability: "code-widget"), new Partial("Code Widget executable behavior is unavailable in preview."));
+        foreach (var name in CodeWidgetBaseResolver.RenderableBaseNames)
+            Add("support.code-base." + name, BehaviorPhase.Inspect, new(Capability: CodeWidgetBaseCapability + name), new RenderedAsBase(name));
         AddNumericTextRules(rules);
         AddPresentationRules(rules);
         // Scroll handling consumes final handle placement rather than being overwritten by it.
@@ -223,9 +228,12 @@ public static partial class BannerlordBehaviorRules
     private sealed class Connections(ImmutableArray<(string Role, ConnectionRequirement Requirement)> roles) : IBehaviorHandler
     {
         private readonly ImmutableArray<(string Role, ConnectionRequirement Requirement)> _roles = roles;
-        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => _roles.Select(role => (BehaviorContribution)new ConnectionContribution(
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => _roles.Where(role => !MayBeSetInCode(input, role.Role)).Select(role => (BehaviorContribution)new ConnectionContribution(
             role.Role, Reference(input, role.Role), role.Requirement,
             input.Values.GetValueOrDefault("Preview.Optional." + role.Role))).ToImmutableArray();
+        // A mod class can assign its own connections in code. Its Partial Diagnostic already covers one missing from the XML.
+        private static bool MayBeSetInCode(BehaviorInput input, string role) => !input.Widget.XmlAttributes.ContainsKey(role) &&
+            input.Widget.Capabilities.Any(c => c.StartsWith(CodeWidgetBaseCapability, StringComparison.Ordinal));
     }
     private sealed class StateSync : IBehaviorHandler
     {
@@ -321,6 +329,11 @@ public static partial class BannerlordBehaviorRules
             return handle is not null || filler is not null ? [new LayoutContribution(LayoutIntent.RangeValue, Source: handle,
                 Axis: Value(input, "AlignmentAxis", "Horizontal"), Value: fraction.ToString("R", CultureInfo.InvariantCulture), SecondaryTarget: filler)] : [];
         }
+    }
+    private sealed class RenderedAsBase(string baseType) : IBehaviorHandler
+    {
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => [new InspectionContribution(BehaviorSupport.Partial,
+            $"Code Widget '{input.Widget.Type}' is rendered as its standard base type '{baseType}'. Its custom behavior is unavailable in preview.")];
     }
     private sealed class TextEntry : IBehaviorHandler
     {

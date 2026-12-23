@@ -88,6 +88,7 @@ public partial class App : Application
         services.AddSingleton<IBrushMetricsProvider, BannerlordBrushMetricsProvider>();
         services.AddSingleton<IBrushOverlayFeatureHandler, BannerlordBrushOverlayFeatureHandler>();
         services.AddSingleton<IBannerlordWidgetReflectionService, BannerlordWidgetReflectionService>();
+        services.AddSingleton<ICodeWidgetBaseResolver, CodeWidgetBaseResolver>();
         services.AddSingleton<IPrefabReferenceResolver, BannerlordPrefabReferenceResolver>();
         services.AddSingleton<IWidgetPropertyResolver, BannerlordWidgetPropertyResolver>();
         services.AddSingleton<IWidgetReferenceResolver, WidgetReferenceResolver>();

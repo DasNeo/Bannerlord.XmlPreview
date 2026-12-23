@@ -20,15 +20,18 @@ public sealed class BannerlordWidgetPropertyResolver : IWidgetPropertyResolver
 
     private readonly IAppSettingsService _appSettingsService;
     private readonly IBannerlordWidgetReflectionService _reflectionService;
+    private readonly ICodeWidgetBaseResolver? _codeWidgets;
     private readonly Dictionary<WidgetPropertyCacheKey, WidgetPropertyMetadata?> _propertyMetadataCache = [];
     private string? _cachedInstallRoot;
 
     public BannerlordWidgetPropertyResolver(
         IAppSettingsService appSettingsService,
-        IBannerlordWidgetReflectionService reflectionService)
+        IBannerlordWidgetReflectionService reflectionService,
+        ICodeWidgetBaseResolver? codeWidgets = null)
     {
         _appSettingsService = appSettingsService;
         _reflectionService = reflectionService;
+        _codeWidgets = codeWidgets;
     }
 
     public PrefabWidgetPropertyMap Resolve(
@@ -52,7 +55,7 @@ public sealed class BannerlordWidgetPropertyResolver : IWidgetPropertyResolver
                 continue;
             }
 
-            if (!_reflectionService.TryGetWidgetType(element.Name.LocalName, out var widgetType))
+            if (!TryGetPropertyType(element.Name.LocalName, out var widgetType))
             {
                 continue;
             }
@@ -89,6 +92,12 @@ public sealed class BannerlordWidgetPropertyResolver : IWidgetPropertyResolver
             ? PrefabWidgetPropertyMap.Empty
             : new PrefabWidgetPropertyMap(propertiesByWidgetPath);
     }
+
+    /// <summary>A mod class rendered as its base uses the properties that its nearest game type declares.</summary>
+    private bool TryGetPropertyType(string widgetName, out Type widgetType) =>
+        _reflectionService.TryGetWidgetType(widgetName, out widgetType) ||
+        _codeWidgets is not null && _codeWidgets.TryResolve(widgetName, out var codeWidget) && codeWidget.RenderBase is not null &&
+        _reflectionService.TryGetWidgetType(codeWidget.GameType, out widgetType);
 
     private void EnsureCacheMatchesInstallRoot()
     {
