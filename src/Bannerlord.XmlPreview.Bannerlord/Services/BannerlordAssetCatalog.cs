@@ -21,6 +21,7 @@ public sealed class BannerlordAssetCatalog : IAssetCatalog
     private readonly string? prefab;
     private readonly string? pngOverrideRoot;
     private string? assetModule;
+    private readonly ConcurrentDictionary<string, ImageResolution> moduleFiles = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> usedFiles = new(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyCollection<string> Dependencies
     {
@@ -34,7 +35,7 @@ public sealed class BannerlordAssetCatalog : IAssetCatalog
                 .Concat(usedFiles.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         }
     }
-    public void Invalidate() { index.Invalidate(); scopes.Clear(); atlases.Invalidate(); fonts.Clear(); }
+    public void Invalidate() { index.Invalidate(); scopes.Clear(); atlases.Invalidate(); fonts.Clear(); moduleFiles.Clear(); }
     public BannerlordAssetCatalog(IAppSettingsService settingsService, IBannerlordInstallationIndex installationIndex)
         : this(settingsService, installationIndex, new TpacAtlasStore(), null, null) { }
     public BannerlordAssetCatalog(IAppSettingsService settingsService, IBannerlordInstallationIndex installationIndex,
@@ -128,8 +129,45 @@ public sealed class BannerlordAssetCatalog : IAssetCatalog
         return new(name ?? "", result.Status == ImageResolutionStatus.Resolved ? SpriteAssetResolutionKind.ExactName : SpriteAssetResolutionKind.Missing,
             sprite?.Name ?? name, result.SourcePath, sprite, result.Reason) { ImageResolution = result };
     }
+    /// <summary>Reads a loose PNG or JPG below the directory of the module that owns the prefab.</summary>
+    private ImageResolution ResolveModuleFile(ImageRequest request)
+    {
+        ImageResolution Fail(ImageResolutionStatus status, ImageFailureKind failure, string reason) =>
+            new(request, status, null, Reason: reason) { Failure = failure };
+        var installation = index.GetSnapshot(settings.BannerlordInstallRoot);
+        var owner = assetModule ?? ModuleAssetOrder.Owner(installation.Modules, prefab);
+        var module = installation.Modules.FirstOrDefault(m => m.Id.Equals(owner, StringComparison.OrdinalIgnoreCase));
+        if (module is null) return Fail(ImageResolutionStatus.Missing, ImageFailureKind.None, $"Module '{owner}' is not installed.");
+        var name = Normalize(request.Identity);
+        try
+        {
+            if (Path.IsPathRooted(name) || name.Contains(':'))
+                return Fail(ImageResolutionStatus.Invalid, ImageFailureKind.InvalidIdentity, "The path must be relative to the module directory.");
+            var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(module.Directory)) + Path.DirectorySeparatorChar;
+            var path = Path.GetFullPath(Path.Combine(root, name));
+            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                return Fail(ImageResolutionStatus.Invalid, ImageFailureKind.InvalidIdentity, $"The path leaves the directory of module '{module.Id}'.");
+            usedFiles[path] = 0;
+            if (!File.Exists(path)) return Fail(ImageResolutionStatus.Missing, ImageFailureKind.None, $"The file does not exist in module '{module.Id}'.");
+            using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var decoder = BitmapDecoder.Create(input, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.OnLoad);
+            if (decoder is not (PngBitmapDecoder or JpegBitmapDecoder))
+                return Fail(ImageResolutionStatus.Invalid, ImageFailureKind.UnsupportedFormat, "The file is not a PNG or JPG image.");
+            // Copying the pixels reports damaged data here instead of during rendering.
+            var image = new WriteableBitmap(new FormatConvertedBitmap(decoder.Frames[0], PixelFormats.Pbgra32, null, 0));
+            image.Freeze();
+            return new(request, ImageResolutionStatus.Resolved, image, module.Id, path, Format: decoder is PngBitmapDecoder ? "PNG" : "JPG");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or OverflowException
+            or FormatException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            return Fail(ImageResolutionStatus.Invalid, ImageFailureKind.CorruptPayload, "The file could not be read as an image.");
+        }
+    }
     public ImageResolution ResolveImage(ImageRequest request)
     {
+        if (request.Provider == ImageRequest.ModuleFile && request.ScenarioSprite is null)
+            return moduleFiles.GetOrAdd(request.Identity, _ => ResolveModuleFile(request));
         if (!string.IsNullOrEmpty(request.Provider) && request.Provider != "Preview.Sprite" && request.ScenarioSprite is null)
             return new(request, ImageResolutionStatus.RuntimeOnly, null, Reason: $"Provider '{request.Provider}' requires game runtime data; supply explicit scenario image data.");
         var name = Normalize(request.ScenarioSprite ?? request.Identity);

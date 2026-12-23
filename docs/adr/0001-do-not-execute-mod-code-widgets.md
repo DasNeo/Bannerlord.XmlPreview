@@ -12,3 +12,5 @@ A Code Widget often only adds behavior to a standard widget, and a placeholder t
 
 - If that base is `ScrollablePanel`, `ListPanel`, `BrushListPanel`, `GridWidget`, `ButtonWidget`, `TextWidget`, `RichTextWidget`, `EditableTextWidget` or `ScrollbarWidget`, the widget renders as that type. A Diagnostic names both types, and the result stays `Partial` because the custom behavior is missing.
 - Any other class, such as a direct `Widget` or `BrushWidget` subclass, keeps its placeholder because it may draw everything itself. So does a class whose base cannot be resolved, or which several modules define with different bases.
+
+A widget that would keep its placeholder shows a loose PNG or JPG instead when exactly one of its attributes resolves to such a path. The path is relative to the module that owns the prefab and cannot leave it. When mod code builds the path, the Preview Scenario supplies the binding. The result stays `Partial`.

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Bannerlord.XmlPreview.Adapters.Bannerlord;
 using Bannerlord.XmlPreview.Core.Behaviors;
+using Bannerlord.XmlPreview.Models.Assets;
 
 namespace Bannerlord.XmlPreview.Behaviors.Bannerlord;
 
@@ -67,8 +68,8 @@ public static partial class BannerlordBehaviorRules
             Add("navigation." + name, BehaviorPhase.Describe, new(TrustedBaseType: name), new HiddenHelper());
         Add("instantiate.unknown", BehaviorPhase.Instantiate, new(Capability: "unknown"), new Placeholder());
         Add("instantiate.code", BehaviorPhase.Instantiate, new(Capability: "code-widget"), new Placeholder());
-        Add("support.unknown", BehaviorPhase.Inspect, new(Capability: "unknown"), new Partial("Unknown widget rendered as a visible placeholder."));
-        Add("support.code", BehaviorPhase.Inspect, new(Capability: "code-widget"), new Partial("Code Widget executable behavior is unavailable in preview."));
+        Add("support.unknown", BehaviorPhase.Inspect, new(Capability: "unknown"), new PlaceholderSupport("Unknown widget rendered as a visible placeholder."));
+        Add("support.code", BehaviorPhase.Inspect, new(Capability: "code-widget"), new PlaceholderSupport("Code Widget executable behavior is unavailable in preview."));
         foreach (var name in CodeWidgetBaseResolver.RenderableBaseNames)
             Add("support.code-base." + name, BehaviorPhase.Inspect, new(Capability: CodeWidgetBaseCapability + name), new RenderedAsBase(name));
         AddNumericTextRules(rules);
@@ -360,7 +361,27 @@ public static partial class BannerlordBehaviorRules
     }
     private sealed class Placeholder : IBehaviorHandler
     {
-        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => [new ElementBlueprint(ElementKind.Placeholder, "Behavior is unavailable in preview.")];
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => 
+            [new ElementBlueprint(ElementKind.Placeholder, "Behavior is unavailable in preview.", Image: ImageFiles(input) is [var file]
+                ? new(new(file.Path, ImageRequest.ModuleFile), Color: Value(input, "Color", "")) : null)];
+    }
+    /// <summary>Attributes of a widget without known behavior that hold a loose image path. Mods choose the attribute name themselves.</summary>
+    private static (string Attribute, string Path)[] ImageFiles(BehaviorInput input) => input.Widget.XmlAttributes.Keys
+        .Where(name => !name.StartsWith("Debug.", StringComparison.OrdinalIgnoreCase))
+        .Select(name => (Attribute: name, Path: Value(input, name).Trim()))
+        .Where(file => ImageExtensions.Any(extension => file.Path.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
+        .OrderBy(file => file.Attribute, StringComparer.Ordinal).ToArray();
+    private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg"];
+    private sealed class PlaceholderSupport(string diagnostic) : IBehaviorHandler
+    {
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => ImageFiles(input) switch
+        {
+            [] => [new InspectionContribution(BehaviorSupport.Partial, diagnostic)],
+            [var file] => [new InspectionContribution(BehaviorSupport.Partial,
+                $"Code Widget '{input.Widget.Type}' uses the image file '{file.Path}'. Its custom behavior is unavailable in preview.")],
+            var files => [new InspectionContribution(BehaviorSupport.Partial, diagnostic),
+                new InspectionContribution(BehaviorSupport.Partial, $"Code Widget '{input.Widget.Type}' has several image paths ({string.Join(", ", files.Select(f => f.Attribute))}); none is used.")]
+        };
     }
     private sealed class StaticImage : IBehaviorHandler
     {
@@ -382,10 +403,5 @@ public static partial class BannerlordBehaviorRules
         public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
             [new ElementBlueprint(ElementKind.Image, Image: new(new(Value(input, "StringId", Value(input, "BannerCodeText", "")),
                 "Runtime.Tableau", ScenarioSprite: input.Values.GetValueOrDefault("Preview.ImageSprite"))))];
-    }
-    private sealed class Partial(string diagnostic) : IBehaviorHandler
-    {
-        private readonly string _diagnostic = diagnostic;
-        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) => [new InspectionContribution(BehaviorSupport.Partial, _diagnostic)];
     }
 }

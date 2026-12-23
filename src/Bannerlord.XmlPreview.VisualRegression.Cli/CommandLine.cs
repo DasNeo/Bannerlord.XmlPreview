@@ -18,7 +18,7 @@ public static class CommandLine
     private static readonly CliOption Output = new("--output", "New run directory. It must not exist yet.", Required: true, Value: "<directory>");
     private static readonly CliOption BannerlordRoot = new("--bannerlord-root", "Bannerlord installation folder. Required unless --corpus is given.", Value: "<directory>");
     private static readonly CliOption Corpus = new("--corpus", "Archived portable corpus directory, instead of --bannerlord-root (Structure Only).", Value: "<directory>");
-    private static readonly CliOption Module = new("--module", "Module folder (with SubModule.xml) layered over --bannerlord-root for prefabs, brushes and sprites. A later one replaces an earlier or installed module with the same Id.", Value: "<directory>", Repeatable: true);
+    private static readonly CliOption Module = new("--module", "Module folder (with SubModule.xml) layered over --bannerlord-root for prefabs, brushes, sprites, loose images and widget base types. A later one replaces an earlier or installed module with the same Id.", Value: "<directory>", Repeatable: true);
     private static readonly CliOption Prefab = new("--prefab", "Prefab file to load instead of the scenario's PrefabIdentity, which still names the widgets.", Value: "<file>");
     private static readonly CliOption Mode = new("--mode", "StructureOnly (default) or Full. Full also renders actual.png.", Value: "Full|StructureOnly");
     private static readonly CliOption Package = new("--package", "Reference Package PNG root (Full comparisons).", Value: "<directory>");
