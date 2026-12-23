@@ -208,6 +208,45 @@ public sealed class AuthoringTests
         thread.SetApartmentState(ApartmentState.STA); thread.IsBackground = true; thread.Start();
         return result.Task;
     }
+    [Fact]
+    public async Task OpeningAPrefabLoadsItsModuleFromOutsideTheInstallation() => await Sta(async () =>
+    {
+        using var fixture = new Fixture();
+        string Module(string id)
+        {
+            var directory = Path.Combine(fixture.Directory, "repo", id, "_Module");
+            var prefab = Path.Combine(directory, "GUI", "Prefabs", "Screen.xml");
+            Directory.CreateDirectory(Path.GetDirectoryName(prefab)!);
+            File.WriteAllText(Path.Combine(directory, "SubModule.xml"), $"<Module><Id value=\"{id}\"/></Module>");
+            File.WriteAllText(prefab, "<Prefab><Window><Widget Id=\"screen\"/></Window></Prefab>");
+            return prefab;
+        }
+        string[] Loaded() => fixture.Installation.GetSnapshot(fixture.Directory).Modules.Select(m => m.Id).ToArray();
+        var first = Module("First");
+        var second = Module("Second");
+
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, first);
+        Assert.Equal(["First"], Loaded());
+        Assert.Contains("Module 'First' is not installed and was loaded from", fixture.ViewModel.DiagnosticsText);
+        Assert.Equal(1, fixture.Assets.Invalidations);
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, first);
+        Assert.Equal(1, fixture.Assets.Invalidations);
+
+        // The preview that stays visible after a failure keeps the module it was rendered with.
+        File.WriteAllText(second, "<Prefab><broken");
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, second);
+        Assert.True(fixture.ViewModel.IsPreviewStale);
+        Assert.Equal(["First"], Loaded());
+
+        File.WriteAllText(second, File.ReadAllText(first));
+        fixture.Watcher.Change(second);
+        await WaitUntil(() => !fixture.ViewModel.IsPreviewStale);
+        Assert.Equal(["Second"], Loaded());
+
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, fixture.RootPrefab);
+        Assert.Empty(Loaded());
+    });
+
     private sealed class Fixture : IDisposable
     {
         public const string IncludeXml = "<Prefab>\n<Window>\n<Widget Id=\"included\" WidthSizePolicy=\"Fixed\" SuggestedWidth=\"10\" HeightSizePolicy=\"Fixed\" SuggestedHeight=\"5\"/>\n</Window></Prefab>";
@@ -217,6 +256,7 @@ public sealed class AuthoringTests
         public TestWatcher Watcher { get; } = new();
         public Navigator Navigator { get; } = new();
         public PreviewBindingStore Bindings { get; } = new();
+        public BannerlordInstallationIndex Installation { get; } = new();
         public TestAssets Assets { get; }
         public CountingLoader Loader { get; }
         public ScenarioRepository Repository { get; }
@@ -237,7 +277,7 @@ public sealed class AuthoringTests
             Repository = new ScenarioRepository(Path.Combine(Directory, "scenarios"));
             var editor = new MockEditorViewModel(new TemplateMockService(data, Bindings), Bindings);
             ViewModel = new(Loader, renderer, new Dialog(), Watcher, new Settings(Directory), layout, new DiagnosticsSnapshotWriter(), new EnvironmentInitializer(),
-                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data);
+                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data, Installation);
         }
         public void Dispose() { ViewModel.Dispose(); System.IO.Directory.Delete(Directory, true); }
     }

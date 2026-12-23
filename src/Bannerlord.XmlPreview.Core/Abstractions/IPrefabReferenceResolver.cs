@@ -4,6 +4,8 @@ public interface IPrefabReferenceResolver
 {
     void Invalidate() { }
     string GetPrefabIdentity(string sourcePrefabPath) => System.IO.Path.GetFileName(sourcePrefabPath);
+    /// <summary>Identity that earlier versions gave the same prefab, or null when it did not change.</summary>
+    string? GetFormerPrefabIdentity(string sourcePrefabPath) => null;
 
     PrefabReferenceResolveResult Resolve(string sourcePrefabPath, string referenceName);
 }

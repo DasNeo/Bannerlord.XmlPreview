@@ -9,6 +9,12 @@ public interface IBannerlordInstallationIndex
         CancellationToken cancellationToken = default);
 
     void Invalidate();
+
+    /// <summary>
+    /// Layers the module folder that contains the prefab over the installation, when that folder lies outside it.
+    /// Any other prefab removes the layer again. Returns true when the snapshot changed, so callers can drop derived caches.
+    /// </summary>
+    bool SelectModuleFor(string installRoot, string prefabPath);
 }
 
 public sealed record BannerlordInstallationSnapshot(

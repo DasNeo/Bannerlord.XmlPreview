@@ -6,6 +6,7 @@ namespace Bannerlord.XmlPreview.Adapters.Bannerlord;
 public static class BannerlordWidgetMetadataTrust
 {
     private static readonly string[] ShippedModules = ["Native", "SandBox", "SandBoxCore", "StoryMode", "CustomBattle", "Multiplayer", "BirthAndDeath"];
+    public static bool IsShippedModule(string id) => ShippedModules.Contains(id, StringComparer.OrdinalIgnoreCase);
     public static bool IsTrustedAssemblyPath(string installationRoot, string assemblyPath)
     {
         var root = Path.GetFullPath(installationRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);

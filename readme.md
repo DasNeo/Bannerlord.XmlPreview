@@ -34,6 +34,8 @@ Extract the entire ZIP to a folder and run `Bannerlord.XmlPreview.exe`. Each ZIP
 3. Select **Open Prefab** and choose a Gauntlet XML prefab from the game or a mod. For example, open `Modules\Native\GUI\Prefabs\Standard\Standard.Window.xml` inside your Bannerlord installation.
 4. Explore the preview and widget tree to inspect layout and Diagnostics. Change the **Preview** width and height to check another resolution.
 
+The prefab can also belong to a mod outside the game folder, such as its source folder. The app looks upwards from the prefab for a folder with a `SubModule.xml` and loads that module's brushes, sprites, images, and DLL for the preview. If the same module is installed, the folder replaces the installed copy, so assets and DLLs that exist only in the installed copy are not found. Diagnostics name the folder that was used.
+
 Assets load directly from installed module TPAC packages. Verified editable mod packages can use their RuntimeDataCache companion; manual DDS export is not required.
 
 ## Work on a prefab

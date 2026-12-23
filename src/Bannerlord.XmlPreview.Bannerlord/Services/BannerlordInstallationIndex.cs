@@ -1,3 +1,4 @@
+using Bannerlord.XmlPreview.Adapters.Bannerlord;
 using Bannerlord.XmlPreview.Interfaces;
 using Bannerlord.XmlPreview.Models;
 using System.IO;
@@ -8,6 +9,7 @@ public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOve
 {
     private readonly IReadOnlyList<string> _moduleOverlays = (moduleOverlays ?? []).Select(Path.GetFullPath).ToArray();
     private readonly object _sync = new();
+    private string? _prefabModule;
     private string? _indexedRoot;
     private Task<BannerlordInstallationSnapshot>? _snapshotTask;
 
@@ -32,6 +34,30 @@ public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOve
         }
     }
 
+    public bool SelectModuleFor(string installRoot, string prefabPath)
+    {
+        var module = FindExternalModule(installRoot, prefabPath);
+        lock (_sync)
+        {
+            if (string.Equals(_prefabModule, module, StringComparison.OrdinalIgnoreCase)) return false;
+            _prefabModule = module;
+            _indexedRoot = null;
+            _snapshotTask = null;
+            return true;
+        }
+    }
+
+    private static string? FindExternalModule(string installRoot, string prefabPath)
+    {
+        var installedModules = Path.Combine(Path.GetFullPath(installRoot), "Modules") + Path.DirectorySeparatorChar;
+        var path = Path.GetFullPath(prefabPath);
+        if (path.StartsWith(installedModules, StringComparison.OrdinalIgnoreCase)) return null;
+        var directory = Path.GetDirectoryName(path);
+        while (directory is not null && !File.Exists(Path.Combine(directory, "SubModule.xml"))) directory = Path.GetDirectoryName(directory);
+        // A copy of a shipped module must not replace the one whose assemblies describe the game's widgets.
+        return directory is null || BannerlordWidgetMetadataTrust.IsShippedModule(ModuleAssetOrder.Read(directory).Id) ? null : directory;
+    }
+
     private Task<BannerlordInstallationSnapshot> GetOrCreateSnapshotTask(string installRoot)
     {
         var normalizedRoot = Path.GetFullPath(installRoot);
@@ -42,12 +68,13 @@ public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOve
                 return _snapshotTask;
 
             _indexedRoot = normalizedRoot;
-            _snapshotTask = Task.Run(() => BuildSnapshot(normalizedRoot, _moduleOverlays));
+            var prefabModule = _prefabModule;
+            _snapshotTask = Task.Run(() => BuildSnapshot(normalizedRoot, _moduleOverlays, prefabModule));
             return _snapshotTask;
         }
     }
 
-    private static BannerlordInstallationSnapshot BuildSnapshot(string installRoot, IReadOnlyList<string> overlays)
+    private static BannerlordInstallationSnapshot BuildSnapshot(string installRoot, IReadOnlyList<string> overlays, string? prefabModule)
     {
         using var timing = PreviewDiagnostics.MeasureCurrentPhase(
             "BannerlordInstallationIndex.BuildSnapshot.Total");
@@ -66,7 +93,10 @@ public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOve
             assemblyFiles);
 
         var notes = new List<string>();
-        foreach (var module in LayerModules(modulesPath, overlays, notes))
+        var layered = LayerModules(modulesPath, prefabModule is null ? overlays : [.. overlays, prefabModule], notes);
+        if (prefabModule is not null && notes.Count == 0)
+            notes.Add($"Module '{layered[^1].Id}' is not installed and was loaded from '{prefabModule}'.");
+        foreach (var module in layered)
         {
             var modulePath = module.Directory;
             modules.Add(module);
@@ -105,7 +135,7 @@ public sealed class BannerlordInstallationIndex(IReadOnlyList<string>? moduleOve
     /// Installed modules, then overlay module directories in order. An overlay replaces any earlier module with the
     /// same Id (installed or an earlier overlay), so the later source wins and the replaced copy takes no part in lookup.
     /// </summary>
-    private static IEnumerable<BannerlordModule> LayerModules(string modulesPath, IReadOnlyList<string> overlays, List<string> notes)
+    private static List<BannerlordModule> LayerModules(string modulesPath, IReadOnlyList<string> overlays, List<string> notes)
     {
         var layered = new List<BannerlordModule>();
         if (Directory.Exists(modulesPath))
