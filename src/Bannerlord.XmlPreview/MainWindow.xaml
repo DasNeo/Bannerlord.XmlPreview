@@ -17,26 +17,39 @@
         Style="{StaticResource MaterialDesignWindow}"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}">
     <Window.Resources>
+        <!-- A fixed label. The floating hint of the theme sometimes stays on top of the value after a prefab is opened. -->
+        <Style x:Key="EditorLabel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="#8F9AAA" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
         <DataTemplate x:Key="ImagePicker" DataType="{x:Type mocks:EditableValueViewModel}">
-            <ComboBox IsEditable="True"
-                      IsTextSearchEnabled="False"
-                      ItemsSource="{Binding ImageFiles}"
-                      SelectedItem="{Binding PickedImage}"
-                      Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
-                      BorderThickness="0"
-                      Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                      Foreground="#D7E0EA"
-                      ToolTip="Choose an image file of the module, or type a value"
-                      materialDesign:HintAssist.Hint="{Binding DisplayKey}"
-                      Style="{StaticResource MaterialDesignFloatingHintComboBox}" />
+            <StackPanel Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+                <TextBlock Style="{StaticResource EditorLabel}" Text="{Binding DisplayKey}" />
+                <ComboBox IsEditable="True"
+                          IsTextSearchEnabled="False"
+                          ItemsSource="{Binding ImageFiles}"
+                          SelectedItem="{Binding PickedImage}"
+                          Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                          BorderThickness="0"
+                          Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                          Foreground="#D7E0EA"
+                          ToolTip="Choose an image file of the module, or type a value"
+                          AutomationProperties.Name="{Binding DisplayKey}"
+                          Style="{StaticResource MaterialDesignComboBox}" />
+            </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="TextEditor" DataType="{x:Type mocks:EditableValueViewModel}">
-            <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
-                     BorderThickness="0"
-                     Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                     Foreground="#D7E0EA"
-                     materialDesign:HintAssist.Hint="{Binding DisplayKey}"
-                     Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+            <StackPanel Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+                <TextBlock Style="{StaticResource EditorLabel}" Text="{Binding DisplayKey}" />
+                <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                         BorderThickness="0"
+                         Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                         Foreground="#D7E0EA"
+                         AutomationProperties.Name="{Binding DisplayKey}"
+                         Style="{StaticResource MaterialDesignTextBox}" />
+            </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="SwitchEditor" DataType="{x:Type mocks:EditableValueViewModel}">
             <DockPanel Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" LastChildFill="True">
@@ -50,12 +63,15 @@
             </DockPanel>
         </DataTemplate>
         <DataTemplate x:Key="NumberEditor" DataType="{x:Type mocks:EditableValueViewModel}">
-            <TextBox Text="{Binding TypedText, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
-                     BorderThickness="0"
-                     Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                     Foreground="#D7E0EA"
-                     materialDesign:HintAssist.Hint="{Binding TypedHint}"
-                     Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+            <StackPanel Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}">
+                <TextBlock Style="{StaticResource EditorLabel}" Text="{Binding TypedHint}" />
+                <TextBox Text="{Binding TypedText, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
+                         BorderThickness="0"
+                         Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                         Foreground="#D7E0EA"
+                         AutomationProperties.Name="{Binding DisplayKey}"
+                         Style="{StaticResource MaterialDesignTextBox}" />
+            </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="ColorEditor" DataType="{x:Type mocks:EditableValueViewModel}">
             <DockPanel LastChildFill="True">
