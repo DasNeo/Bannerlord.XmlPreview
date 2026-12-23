@@ -46,6 +46,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly IPreviewDataSourceProvider _previewData;
     private readonly IBannerlordInstallationIndex _installation;
     private readonly IImageBindingFinder _imageBindings;
+    private readonly IBindingUsageFinder _bindingUsages;
     private PreviewScenario? _activeScenario;
     private PreviewScenario? _requestedScenario;
     private string? _selectedScenarioId;
@@ -89,7 +90,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         IAssetCatalog assets,
         IPreviewDataSourceProvider previewData,
         IBannerlordInstallationIndex installation,
-        IImageBindingFinder imageBindings)
+        IImageBindingFinder imageBindings,
+        IBindingUsageFinder bindingUsages)
     {
         _prefabLoader = prefabLoader;
         _prefabRenderer = prefabRenderer;
@@ -103,12 +105,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _previewData = previewData;
         _installation = installation;
         _imageBindings = imageBindings;
+        _bindingUsages = bindingUsages;
         _loadCoordinator = new LatestLoadCoordinator<LoadRequest, LoadedPrefab>(
             LoadPrefabDocumentAsync,
             PublishLoadedPrefab,
             PublishLoadFailure);
         MockEditor = mockEditor;
         PreviewInspector = previewInspector;
+        BindingNavigator = new BindingNavigatorViewModel(mockEditor, previewInspector);
         _dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
         _bannerlordInstallPath = _appSettingsService.BannerlordInstallRoot;
         _previewWidth = FormatDimension(_rootLayoutHints.PreviewSize.Width);
@@ -234,6 +238,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     public MockEditorViewModel MockEditor { get; }
 
     public PreviewInspectorViewModel PreviewInspector { get; }
+
+    public BindingNavigatorViewModel BindingNavigator { get; }
 
     public string BannerlordInstallPath
     {
@@ -477,7 +483,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                         scenario = _scenarios.Load(scenario.Id);
                     }
                     if (scenario is not null) _ = ScenarioApplication.Apply(document, scenario);
-                    return new LoadedPrefab(document, diagnostics, scenario, _imageBindings.Find(document, scenario?.AssetModule));
+                    return new LoadedPrefab(document, diagnostics, scenario, _imageBindings.Find(document, scenario?.AssetModule),
+                        _bindingUsages.Find(document));
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception exception) { throw new PreviewLoadException(exception, diagnostics, document); }
@@ -500,10 +507,11 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _requestedScenario = scenario;
         if (scenario is not null) _rootLayoutHints.PreviewSize = new(scenario.CaptureProfile.Width, scenario.CaptureProfile.Height);
         _bindings.Replace(scenario is null ? _bindings.Capture().Bindings : scenario.Bindings);
-        MockEditor.Load(loadedPrefab.Document, scenario, loadedPrefab.Images);
+        MockEditor.Load(loadedPrefab.Document, scenario, loadedPrefab.Images, loadedPrefab.Usages);
         PreviewContent = candidate;
         SelectedSource = null;
         PreviewInspector.Attach(candidate);
+        BindingNavigator.Refresh(loadedPrefab.Document.SourcePath, loadedPrefab.Usages);
         IsPreviewStale = false;
         _selectedScenarioId = scenario?.Id;
         ScenarioDirty = request.Dirty && !request.ReadScenarioFromDisk;
@@ -733,7 +741,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _loadCoordinator.Dispose();
     }
 
-    private sealed record LoadedPrefab(PrefabDocument Document, PreviewDiagnostics Diagnostics, PreviewScenario? Scenario, ImageBindingChoices Images);
+    private sealed record LoadedPrefab(PrefabDocument Document, PreviewDiagnostics Diagnostics, PreviewScenario? Scenario, ImageBindingChoices Images, BindingUsageIndex Usages);
     private sealed record LoadRequest(string Path, PreviewScenario? Scenario, bool ReadScenarioFromDisk = false, bool Dirty = false);
     private sealed class PreviewLoadException(Exception inner, PreviewDiagnostics diagnostics, PrefabDocument? document)
         : Exception(inner.Message, inner)

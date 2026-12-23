@@ -3074,6 +3074,11 @@ public sealed partial class PrefabRenderContext
         var debugInfo = BuildElementDebugInfo(nodeName, attributes, spriteNames, brushNames, isDisabled);
         PreviewElementDebugProperties.SetDebugInfo(element, debugInfo);
         PreviewElementDebugProperties.SetTreeLabel(element, BuildElementTreeLabel(nodeName, attributes));
+        if (TryGetWidgetPath(attributes) is not { } path) return;
+        PreviewElementDebugProperties.SetIdentity(element,
+            new(path, _rowChain.Select(row => new PreviewRow(row.ListPath, row.Key)).ToArray()));
+        PreviewElementDebugProperties.SetVisibilityInputs(element,
+            new(attributes.GetValueOrDefault("IsVisible"), attributes.GetValueOrDefault("IsHidden")));
     }
 
     public void AttachElementLayoutDebugMetadata(

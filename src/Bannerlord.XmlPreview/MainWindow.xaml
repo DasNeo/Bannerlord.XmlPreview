@@ -30,27 +30,84 @@
                       materialDesign:HintAssist.Hint="{Binding DisplayKey}"
                       Style="{StaticResource MaterialDesignFloatingHintComboBox}" />
         </DataTemplate>
+        <DataTemplate x:Key="TextEditor" DataType="{x:Type mocks:EditableValueViewModel}">
+            <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                     BorderThickness="0"
+                     Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                     Foreground="#D7E0EA"
+                     materialDesign:HintAssist.Hint="{Binding DisplayKey}"
+                     Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+        </DataTemplate>
+        <DataTemplate x:Key="SwitchEditor" DataType="{x:Type mocks:EditableValueViewModel}">
+            <DockPanel Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" LastChildFill="True">
+                <ToggleButton DockPanel.Dock="Right"
+                              Margin="8,10,4,10"
+                              IsChecked="{Binding IsOn}"
+                              AutomationProperties.Name="{Binding DisplayKey}"
+                              Style="{StaticResource MaterialDesignSwitchToggleButton}" />
+                <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Foreground="#8F9AAA" Text="{Binding SwitchText}" />
+                <TextBlock VerticalAlignment="Center" Foreground="#D7E0EA" Text="{Binding DisplayKey}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="NumberEditor" DataType="{x:Type mocks:EditableValueViewModel}">
+            <TextBox Text="{Binding TypedText, UpdateSourceTrigger=LostFocus, ValidatesOnExceptions=True}"
+                     BorderThickness="0"
+                     Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                     Foreground="#D7E0EA"
+                     materialDesign:HintAssist.Hint="{Binding TypedHint}"
+                     Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+        </DataTemplate>
+        <DataTemplate x:Key="ColorEditor" DataType="{x:Type mocks:EditableValueViewModel}">
+            <DockPanel LastChildFill="True">
+                <Border DockPanel.Dock="Right" Width="24" Height="24" Margin="8,0,4,0" VerticalAlignment="Center"
+                        CornerRadius="4" BorderBrush="#8F9AAA" BorderThickness="1" Background="{Binding Swatch}" />
+                <ContentControl Focusable="False" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" Content="{Binding}" ContentTemplate="{StaticResource NumberEditor}" />
+            </DockPanel>
+        </DataTemplate>
         <DataTemplate x:Key="ValueEditor" DataType="{x:Type mocks:EditableValueViewModel}">
-            <Grid>
-                <TextBox x:Name="PlainText"
-                         Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
-                         BorderThickness="0"
-                         Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
-                         Foreground="#D7E0EA"
-                         VerticalContentAlignment="Stretch"
-                         materialDesign:HintAssist.Hint="{Binding DisplayKey}"
-                         Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
-                <ContentControl x:Name="Picker" Focusable="False"
-                                Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
-            </Grid>
+            <DockPanel LastChildFill="True" ToolTip="{Binding UsageText}">
+                <!-- Not a tab stop, so that Tab goes from one editor to the next. -->
+                <Button x:Name="Reset" DockPanel.Dock="Right" IsTabStop="False" Padding="4" Margin="4,0,0,0" VerticalAlignment="Center"
+                        Command="{Binding ResetCommand}" ToolTip="Reset to the generated value"
+                        AutomationProperties.Name="Reset"
+                        Style="{StaticResource MaterialDesignFlatButton}">
+                    <materialDesign:PackIcon Kind="Restore" />
+                </Button>
+                <ContentControl x:Name="Editor" Focusable="False" Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                Content="{Binding}" ContentTemplate="{StaticResource TextEditor}" />
+            </DockPanel>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding CanPickImage}" Value="True">
-                    <Setter TargetName="PlainText" Property="Visibility" Value="Collapsed" />
-                    <Setter TargetName="Picker" Property="Content" Value="{Binding}" />
-                    <Setter TargetName="Picker" Property="ContentTemplate" Value="{StaticResource ImagePicker}" />
+                <DataTrigger Binding="{Binding UsageText}" Value="">
+                    <Setter Property="ToolTipService.IsEnabled" Value="False" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsChanged}" Value="False">
+                    <Setter TargetName="Reset" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EditorKind}" Value="Image">
+                    <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource ImagePicker}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EditorKind}" Value="Switch">
+                    <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource SwitchEditor}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EditorKind}" Value="Number">
+                    <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource NumberEditor}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding EditorKind}" Value="Color">
+                    <Setter TargetName="Editor" Property="ContentTemplate" Value="{StaticResource ColorEditor}" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
+        <BooleanToVisibilityConverter x:Key="WhenTrue" />
+        <Style x:Key="ElementModeOnly" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BindingNavigator.IsElementMode}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FullListOnly" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding BindingNavigator.IsElementMode}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
     <Grid Margin="12">
         <Grid.RowDefinitions>
@@ -266,6 +323,7 @@
                                 </TreeView.Resources>
                                 <TreeView.ItemContainerStyle>
                                     <Style TargetType="TreeViewItem">
+                                        <EventSetter Event="Selected" Handler="PreviewTreeItemOnSelected" />
                                         <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                                         <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                                         <Setter Property="Foreground" Value="#D7E0EA" />
@@ -284,6 +342,10 @@
                     <ScrollViewer Grid.Column="2"
                                   Margin="5,0,0,0"
                                   Background="#13161B"
+                                  Focusable="True"
+                                  IsTabStop="False"
+                                  FocusVisualStyle="{x:Null}"
+                                  PreviewMouseLeftButtonDown="PreviewOnMouseLeftButtonDown"
                                   HorizontalScrollBarVisibility="Auto"
                                   VerticalScrollBarVisibility="Auto"
                                   Padding="12">
@@ -302,7 +364,7 @@
                     CornerRadius="8"
                     Padding="12"
                     Margin="5,0,0,0">
-                <controls:Accordion>
+                <controls:Accordion Keyboard.GotKeyboardFocus="EditorsOnGotKeyboardFocus">
                     <Expander
                         Header="Selected Element Debug Info"
                         IsExpanded="True"
@@ -420,22 +482,66 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <TextBox Grid.Row="0"
-                                     Margin="12,0"
-                                     VerticalAlignment="Stretch"
-                                     HorizontalAlignment="Stretch"
-                                     Text="{Binding MockEditor.BindingsFilter, UpdateSourceTrigger=PropertyChanged}"
-                                     materialDesign:HintAssist.Hint="Filter Bindings"
-                                     Style="{StaticResource MaterialDesignFilledTextBox}" />
-                            <ScrollViewer Grid.Row="1"
-                                          Grid.Column="0"
-                                          Margin="0,12,0,0"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          Background="#13161B">
+                            <DockPanel Margin="12,0" Style="{StaticResource ElementModeOnly}">
+                                <Button DockPanel.Dock="Right" Padding="10,4" Command="{Binding BindingNavigator.ShowAllCommand}" Content="Show all bindings" />
+                                <TextBlock VerticalAlignment="Center" Foreground="#E7E1D1" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Text="{Binding BindingNavigator.ElementTitle}" />
+                            </DockPanel>
+                            <StackPanel Margin="12,0" Style="{StaticResource FullListOnly}">
+                                <TextBox Text="{Binding MockEditor.BindingsFilter, UpdateSourceTrigger=PropertyChanged}"
+                                         materialDesign:HintAssist.Hint="Filter Bindings"
+                                         Style="{StaticResource MaterialDesignFilledTextBox}" />
+                                <DockPanel Margin="0,8,0,0" LastChildFill="False">
+                                    <CheckBox Content="Only changed" Foreground="#D7E0EA" IsChecked="{Binding MockEditor.OnlyChanged}" />
+                                    <Button DockPanel.Dock="Right" Padding="10,4" Command="{Binding BindingNavigator.ShowElementCommand}"
+                                            Visibility="{Binding BindingNavigator.CanListElement, Converter={StaticResource WhenTrue}}"
+                                            Content="Only selected element" />
+                                </DockPanel>
+                                <TextBlock Margin="0,6,0,0" Foreground="#8F9AAA" FontSize="11" TextWrapping="Wrap"
+                                           Text="{Binding MockEditor.ListOnlyCount, StringFormat='Used only in list entries, see Mocks: {0}'}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding MockEditor.ListOnlyCount}" Value="0"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                            <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          Background="#13161B" Style="{StaticResource ElementModeOnly}">
+                                <StackPanel Margin="12,8,12,0">
+                                    <TextBlock Foreground="#8F9AAA" TextWrapping="Wrap" Text="No binding affects this element."
+                                               Visibility="{Binding BindingNavigator.HasNoElementBindings, Converter={StaticResource WhenTrue}}" />
+                                    <ItemsControl ItemsSource="{Binding BindingNavigator.ElementBindings}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="4,0,4,8">
+                                                    <ContentControl Focusable="False" Background="#0D1015" Content="{Binding Editor}" ContentTemplate="{StaticResource ValueEditor}" />
+                                                    <TextBlock Margin="0,2,0,0" Foreground="#8F9AAA" FontSize="11" Text="{Binding Usage}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <ScrollViewer Grid.Row="1" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          Background="#13161B" Style="{StaticResource FullListOnly}">
                                 <ItemsControl ItemsSource="{Binding MockEditor.BindingsView}"
                                               Margin="12,8,12,0">
+                                    <ItemsControl.GroupStyle>
+                                        <GroupStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Margin="4,4,4,8" Foreground="#E7E1D1" FontWeight="SemiBold">
+                                                        <Run Text="{Binding Name, Mode=OneWay}" /> <Run Text="{Binding ItemCount, Mode=OneWay, StringFormat='({0})'}" />
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ItemsControl.GroupStyle>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="4,0,4,8">
@@ -445,6 +551,15 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </ScrollViewer>
+                            <!-- Below the editors, so that selecting an element does not move the editor that is being clicked. -->
+                            <DockPanel Grid.Row="2" Margin="12,8,12,0"
+                                       Visibility="{Binding BindingNavigator.HasNote, Converter={StaticResource WhenTrue}}">
+                                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Padding="10,4" VerticalAlignment="Center"
+                                        Command="{Binding BindingNavigator.ShowHiddenCommand}"
+                                        Visibility="{Binding BindingNavigator.CanShowHidden, Converter={StaticResource WhenTrue}}"
+                                        Content="Show this" />
+                                <TextBlock VerticalAlignment="Center" Foreground="#E7E1D1" TextWrapping="Wrap" Text="{Binding BindingNavigator.Note}" />
+                            </DockPanel>
                         </Grid>
                     </Expander>
                 </controls:Accordion>

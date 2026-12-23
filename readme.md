@@ -48,9 +48,19 @@ Scenarios are stored in `%LOCALAPPDATA%\Bannerlord.XmlPreview\Scenarios`. Use **
 
 ## Show a mod's image files
 
-Mods often draw PNG or JPG files with their own widget class and build the path in C#. The preview does not run that code, so such a widget is shown as a labeled placeholder until its binding has a value. In **Bindings**, or in an entry under **Mocks**, open the dropdown of the binding and choose a file from the mod's folder. The preview updates immediately; click **Save** to keep the choice in the scenario.
+Mods often draw PNG or JPG files with their own widget class and build the path in C#. The preview does not run that code, so such a widget is shown as a labeled placeholder until its binding has a value. In **Bindings**, or in an entry under **Mocks**, open the dropdown of the binding and choose a file from the mod's folder. Clicking the placeholder in the preview lists its binding directly. The preview updates immediately; click **Save** to keep the choice in the scenario.
 
 The dropdown appears on bindings that only the mod's own widget uses, so it can also be offered for a binding that does not hold an image. You can type any other value there. Use **Reload** to list files that were added after opening the prefab.
+
+## Find and edit the bindings of an element
+
+You do not need to know a screen's binding names. Click an element in the preview, or in the **Node Tree**, and **Bindings** lists only the values that affect it: those of its own attributes, and those that show or hide its parents. An element of a list entry lists the fields of that entry. **Show all bindings** returns to the full list.
+
+It also works the other way round. Focus a field under **Bindings** or **Mocks**, and the preview outlines every element that uses it and scrolls to the first one. The selection and the focused field survive the reload after each change, so you can go from field to field with Tab.
+
+- **Fitting editors:** on/off values have a switch, numbers and colors are checked when you enter them, and image paths have a dropdown. A value that has not been chosen yet is shown as **Not set**.
+- **Full list:** it is grouped into **Images**, **Visibility**, **Text** and **Other**. Bindings that only list entries use are found under **Mocks** instead. **Only changed** lists what you have set, and the arrow next to a changed value resets it.
+- **Hidden elements:** when the selected element is hidden, the panel says so and names the bindings responsible. **Show this** sets them. If something else hides the element, such as a fixed value in the prefab, the panel says that instead and changes nothing.
 
 ## Use mocks to populate a preview
 
@@ -61,7 +71,7 @@ Prefabs normally receive text, values, and lists from the game. Supply those val
 
 1. Open a prefab and create or select a **Scenario** to save your setup.
 2. Expand **Mocks**, find the list you want to populate, and click **Add**. Edit the entry's fields; use **Remove** to delete an entry. Remove all entries to check the empty-list layout.
-3. Click outside an edited field to apply its value. The preview reloads automatically. Use `true` or `false` for boolean fields and numeric text for counts.
+3. Click outside an edited field to apply its value. The preview reloads automatically. Use the switches for on/off fields.
 4. Click **Save** in the Scenario controls to keep both list entries and shared bindings. Save before switching scenarios.
 
 For example, open `Modules\Native\GUI\Prefabs\GameMenu\GameMenuTournamentLeaderboard.xml` and add an entry with `@Name` = `Caladog`, `@RankText` = `1`, `@Victories` = `24`, and `@IsMainHero` = `false`. Add another entry with `@IsMainHero` = `true` to inspect player highlighting. Keep each entry's automatically assigned `@__key` unique.

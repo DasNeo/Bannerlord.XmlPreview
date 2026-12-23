@@ -12,6 +12,16 @@ public static class PreviewElementDebugProperties
     public static void SetDeferredHiddenSubtree(DependencyObject element, DeferredHiddenSubtree value) =>
         element.SetValue(DeferredHiddenSubtreeProperty, value);
 
+    public static readonly DependencyProperty IdentityProperty = DependencyProperty.RegisterAttached(
+        "Identity", typeof(PreviewElementIdentity), typeof(PreviewElementDebugProperties), new PropertyMetadata(null));
+    public static PreviewElementIdentity? GetIdentity(DependencyObject element) => (PreviewElementIdentity?)element.GetValue(IdentityProperty);
+    public static void SetIdentity(DependencyObject element, PreviewElementIdentity value) => element.SetValue(IdentityProperty, value);
+
+    public static readonly DependencyProperty VisibilityInputsProperty = DependencyProperty.RegisterAttached(
+        "VisibilityInputs", typeof(VisibilityInputs), typeof(PreviewElementDebugProperties), new PropertyMetadata(null));
+    public static VisibilityInputs? GetVisibilityInputs(DependencyObject element) => (VisibilityInputs?)element.GetValue(VisibilityInputsProperty);
+    public static void SetVisibilityInputs(DependencyObject element, VisibilityInputs value) => element.SetValue(VisibilityInputsProperty, value);
+
     // Alpha applied to a widget's own visuals, independently of its child host.
     public static readonly DependencyProperty OwnVisualAlphaProperty = DependencyProperty.RegisterAttached(
         "OwnVisualAlpha", typeof(double), typeof(PreviewElementDebugProperties), new PropertyMetadata(1d));
