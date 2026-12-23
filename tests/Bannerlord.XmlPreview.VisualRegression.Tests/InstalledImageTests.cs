@@ -135,7 +135,7 @@ public sealed class InstalledImageTests
                 var (assets, loader, renderer) = EnvironmentFor(root);
                 var diagnostics = new PreviewDiagnostics();
                 var document = loader.Load(path, diagnostics);
-                var scenario = ScenarioLoader.Load(Path.Combine(NativeSuiteTests.DataRoot(), "m3-scenarios", maskCount == 0 ? "m3-conversation.json" : "m3-banner-builder.json"));
+                var scenario = ScenarioLoader.Load(Path.Combine(NativeSuiteTests.DataRoot(), "v1.5.7-scenarios", maskCount == 0 ? "m3-conversation.json" : "m3-banner-builder.json"));
                 var options = new RegressionRenderOptions(scenario.PrefabIdentity, scenario.Bindings, scenario.WidgetStates, scenario.KeyBoundsSelectors) { AssetModule = scenario.AssetModule };
                 // Scoped image tree retains Native XML properties/brushes/constants while excluding unrelated behavior families.
                 var targets = Nodes(document.RootNode).Where(n => n.Name is "ImageWidget" or "ImageIdentifierWidget" or "MaskedTextureWidget" or "BannerTableauWidget").ToArray();

@@ -13,10 +13,11 @@ public sealed class RegionDecodeTests
     [InlineData("DXT5", 16)]
     [InlineData("BC4", 8)]
     [InlineData("R8_UNORM", 1)]
+    [InlineData("R8G8B8A8_UNORM", 4)]
     public void RegionsEqualFullDecodeIncludingUnalignedOriginsEdgesAndAlpha(string format, int blockBytes)
     {
         const int width = 13, height = 11;
-        var data = new byte[format == "R8_UNORM" ? width * height : 4 * 3 * blockBytes];
+        var data = new byte[format is "R8_UNORM" or "R8G8B8A8_UNORM" ? width * height * blockBytes : 4 * 3 * blockBytes];
         new Random(1729).NextBytes(data);
         // Force valid BC7 mode 6 while retaining randomized endpoints, alpha and indices.
         if (format == "BC7") for (int i = 0; i < data.Length; i += 16) data[i] = (byte)((data[i] & 128) | 64);

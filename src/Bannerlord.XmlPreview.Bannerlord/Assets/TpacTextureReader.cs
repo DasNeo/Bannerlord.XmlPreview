@@ -20,6 +20,14 @@ public static class TpacTextureReader
     private static readonly Guid TextureType = new("c974cbcb-5f1c-49f6-9a32-2b5b6c92c2e8");
     private static readonly Guid PixelType = new("70ee4e2c-79e4-4b2d-8d54-d53ecd2a559c");
     private const int MaxPayload = 512 * 1024 * 1024;
+
+    /// <summary>Edge length in pixels and stored bytes of one block; uncompressed formats use 1x1 blocks.</summary>
+    internal static (int Size, int Bytes) Block(string format) => format.ToUpperInvariant() switch
+    {
+        "BC7" or "DXT5" => (4, 16), "DXT1" or "BC4" => (4, 8), "R8_UNORM" => (1, 1), "R8G8B8A8_UNORM" => (1, 4),
+        _ => throw new NotSupportedException($"Unsupported texture format '{format}'.")
+    };
+
     public static IReadOnlyList<TpacTexture> Read(string path)
     {
         using var file = File.OpenRead(path);
@@ -144,12 +152,7 @@ public static class TpacTextureReader
         if (width <= 0 || height <= 0 || (long)width * height * 4 > 128L * 1024 * 1024 ||
             x < 0 || y < 0 || regionWidth <= 0 || regionHeight <= 0 || (long)x + regionWidth > width || (long)y + regionHeight > height)
             throw new InvalidDataException("Invalid texture dimensions or sprite region.");
-        var blockBytes = format.ToUpperInvariant() switch
-        {
-            "BC7" or "DXT5" => 16, "DXT1" or "BC4" => 8, "R8_UNORM" => 1,
-            _ => throw new NotSupportedException($"Unsupported texture format '{format}'.")
-        };
-        var blockSize = blockBytes == 1 ? 1 : 4;
+        var (blockSize, blockBytes) = Block(format);
         var columns = (width + blockSize - 1) / blockSize;
         var rows = (height + blockSize - 1) / blockSize;
         if (data.Length < checked(columns * rows * blockBytes)) throw new InvalidDataException("Truncated texture pixels.");
@@ -178,10 +181,10 @@ public static class TpacTextureReader
         {
             "BC7" => CompressionFormat.Bc7, "DXT1" => CompressionFormat.Bc1,
             "DXT5" => CompressionFormat.Bc3, "BC4" => CompressionFormat.Bc4,
-            "R8_UNORM" => CompressionFormat.R, _ => throw new NotSupportedException($"Unsupported texture format '{format}'.")
+            "R8_UNORM" => CompressionFormat.R, "R8G8B8A8_UNORM" => CompressionFormat.Rgba, _ => throw new NotSupportedException($"Unsupported texture format '{format}'.")
         };
-        var required = compression == CompressionFormat.R ? checked(width * height) :
-            checked(((width + 3) / 4) * ((height + 3) / 4) * (compression is CompressionFormat.Bc1 or CompressionFormat.Bc4 ? 8 : 16));
+        var (blockSize, blockBytes) = Block(format);
+        var required = checked(((width + blockSize - 1) / blockSize) * ((height + blockSize - 1) / blockSize) * blockBytes);
         if (data.Length < required) throw new InvalidDataException("Truncated texture pixels.");
         // Only mip zero is decoded; remaining mip/array payloads do not become bitmaps.
         var pixels = new BcDecoder().DecodeRaw(data.AsSpan(0, required).ToArray(), width, height, compression);

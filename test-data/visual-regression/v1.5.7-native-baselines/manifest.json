@@ -1,0 +1,126 @@
+{
+  "SchemaVersion": 1,
+  "GameVersion": "v1.5.7",
+  "ModuleVersion": "v1.5.7",
+  "CaptureProfile": {
+    "Id": "native-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "GlobalPixelTolerance": null,
+  "Cases": {
+    "conversation": {
+      "PrefabIdentity": "modules/native/gui/prefabs/conversation/spconversation.xml",
+      "ScenarioSha256": "eb1b11f184144dabfb687e0e2a472dde0ebe17e0e7aca7a3f5f3722dc8d332e3",
+      "Scene": "Native conversation preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures; M3 provider images use the explicitly selected Native BlankWhiteCircle sprite.",
+      "StructureFile": "conversation.structure.json",
+      "StructureSha256": "9632ec210fbdc62bc809636e2361c0db3a20dc594ea8f134833eb323f80383e6",
+      "LayoutFile": "conversation.layout.json",
+      "LayoutSha256": "cb53e2e050f9cd85c4da94acd9602d2a7e74dd41a79452de26dbf5c158aec10a",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "crosshair": {
+      "PrefabIdentity": "modules/native/gui/prefabs/mission/crosshair.xml",
+      "ScenarioSha256": "ea82265483277775dd4d5d2f7b6c1634ad4f4e88884ca7966227bde5ad2348f1",
+      "Scene": "Native crosshair preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "crosshair.structure.json",
+      "StructureSha256": "188a79318c01a33fa864b4783fb137f818ca52f190dbe3bba3133b6c36d14743",
+      "LayoutFile": "crosshair.layout.json",
+      "LayoutSha256": "c12facf12874b7ee503e18ec779df18124747c90f139880c950f58e33b9dc39e",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "hint-tooltip": {
+      "PrefabIdentity": "modules/native/gui/prefabs/information/hinttooltip.xml",
+      "ScenarioSha256": "b98e4c93a07315307f3395791909695ecb5a56d13823910e5eb264db34c216f6",
+      "Scene": "Native hint-tooltip preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "hint-tooltip.structure.json",
+      "StructureSha256": "8506f75bf0155008c2cd4a287a7d4f1b75997bea197ee55d6a80b8657b6e1fc1",
+      "LayoutFile": "hint-tooltip.layout.json",
+      "LayoutSha256": "66c4b80dce5754fc9a0bd67d335ffb7e92ace0ffbce1aa6bca3233377e5e8a64",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "option-item": {
+      "PrefabIdentity": "modules/native/gui/prefabs/options/spoptions/optionitem.xml",
+      "ScenarioSha256": "75f0a258bd7eb5c23c7b0d1f6d4f2a314d0c2a9f1d1bc2a61c2db3ce70c375f5",
+      "Scene": "Native option-item preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "option-item.structure.json",
+      "StructureSha256": "1655266c9a45253946a3b0400eb08445f7f6e01c5594b96549eeae14112b054c",
+      "LayoutFile": "option-item.layout.json",
+      "LayoutSha256": "874dee3b42cebd1e743a34609d7f76ac551b9237f36a446c4672216436aa5ded",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "options": {
+      "PrefabIdentity": "modules/native/gui/prefabs/options/spoptions/options.xml",
+      "ScenarioSha256": "683deda051eff5a0966149e6034f995ed978abbf6b69058c7e3bbb6c5649e0c7",
+      "Scene": "Native options preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures; explicit representative key labels",
+      "StructureFile": "options.structure.json",
+      "StructureSha256": "bf6ed809db983107ffe4f28990f72a165d172c17e9a36c148174bd3a68f4e54e",
+      "LayoutFile": "options.layout.json",
+      "LayoutSha256": "c3b69291886d73ef7588bf10fb8e9099b354aa82c6b5be12fc3eeef7be9d07f0",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "single-query-popup": {
+      "PrefabIdentity": "modules/native/gui/prefabs/information/inquiries/singlequerypopup.xml",
+      "ScenarioSha256": "1650aa29d2dcbeb4ecdef2341b1127c59ea1fe3726b18ccffe45cd3004e32ba6",
+      "Scene": "Native single-query-popup preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures; explicit representative key labels",
+      "StructureFile": "single-query-popup.structure.json",
+      "StructureSha256": "e308f599e2523518815574c0cb8f395beb47005e9bea387e83c629e4ba2a9bf3",
+      "LayoutFile": "single-query-popup.layout.json",
+      "LayoutSha256": "f9df974d8f6295446c2d522ae42e2f52483c269ca25b519af5ee67e264f8ac8a",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "standard-dropdown": {
+      "PrefabIdentity": "modules/native/gui/prefabs/standard/standard.dropdownwithhorizontalcontrol.xml",
+      "ScenarioSha256": "10104bab3ba9f56ad803f08f7090a452be55ee8bef10335f4d4de07db85d13d9",
+      "Scene": "Native standard-dropdown preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "standard-dropdown.structure.json",
+      "StructureSha256": "b68d3af32f8f5fd901649763aca1a0b34be74636bbb285b55ae486c7c3243377",
+      "LayoutFile": "standard-dropdown.layout.json",
+      "LayoutSha256": "55e62e7db101ce00e4d729f1ee6cce36fb03f5802af359ae0f567b6e357a1be5",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "standard-scrollable-panel": {
+      "PrefabIdentity": "modules/native/gui/prefabs/standard/standard.scrollablepanel.xml",
+      "ScenarioSha256": "a1a0814158a5a8c8fd8cd75c2658dd4fc4922796d50441cfc9d84d3b66936335",
+      "Scene": "Native standard-scrollable-panel preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "standard-scrollable-panel.structure.json",
+      "StructureSha256": "91a17a23800e5813d6a7a6f21329735910b42c476e2a7f2044991935ae5fa2c4",
+      "LayoutFile": "standard-scrollable-panel.layout.json",
+      "LayoutSha256": "4a89d2061d1ea26b9cfa1ede5d87df42bb5f87d7d16a87cba24df9a35487ddd0",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "standard-window": {
+      "PrefabIdentity": "modules/native/gui/prefabs/standard/standard.window.xml",
+      "ScenarioSha256": "471d6de625665940dc54dd8ac6f242a6489d1eb04229eb18069a219e26f15002",
+      "Scene": "Native standard-window preview",
+      "DataState": "Explicit fixed bindings; one keyed item in each template list; no runtime scene textures",
+      "StructureFile": "standard-window.structure.json",
+      "StructureSha256": "f305269d0ff605432e8a0ea0c9bd96382489ec20ef30ee2b287b993b17305b63",
+      "LayoutFile": "standard-window.layout.json",
+      "LayoutSha256": "d1ca5457ac880313f2b88c3f3c2fb14acbc73e0a85739cc4c1fac1e4c96a1b16",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    }
+  }
+}

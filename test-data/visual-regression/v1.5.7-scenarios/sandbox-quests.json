@@ -1,0 +1,208 @@
+{
+  "SchemaVersion": 1,
+  "Id": "sandbox-quests",
+  "PrefabIdentity": "modules/sandbox/gui/prefabs/questsscreen/questsscreen.xml",
+  "CaptureProfile": {
+    "Id": "sandbox-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "Scene": "SandBox questsscreen-questsscreen preview",
+  "DataState": "Explicit illustrative values and keyed list items; no live game state",
+  "AssetModule": null,
+  "ScopeWidgetTypes": [],
+  "Bindings": {
+    "QuestTitleText": "Quests",
+    "SortQuestsText": "Sort by",
+    "SelectedIndex": "0",
+    "CanBeSelected": "true",
+    "StringItem": "Date Started",
+    "ActiveQuestsText": "Active Quests (2)",
+    "IsCompleted": "true",
+    "IsRemainingDaysHidden": "false",
+    "IsSelected": "false",
+    "IsMainQuest": "false",
+    "IsNavalQuest": "false",
+    "Name": "Aldric",
+    "IsThereAnyQuest": "true",
+    "IsTrackable": "false",
+    "IsTracked": "true",
+    "RemainingDaysTextCombined": "Sample",
+    "IsUpdated": "true",
+    "OldQuestsText": "Old Quests (1)",
+    "IsCompletedSuccessfully": "true",
+    "NoActiveQuestText": "",
+    "CurrentQuestTitle": "Village Needs Grain",
+    "IsNew": "true",
+    "DateText": "Sample",
+    "DescriptionText": "Sample",
+    "ProgressType": "1",
+    "TargetProgress": "1",
+    "NegativeTargetProgress": "1",
+    "CurrentProgress": "1",
+    "IsValid": "true",
+    "HasATask": "true",
+    "TaskName": "Sample",
+    "TimeRemainingLbl": "Time Remaining",
+    "RemainingDays": "12",
+    "RemainingDaysText": "12 days",
+    "IsCurrentQuestGiverHeroHidden": "false",
+    "QuestGiverText": "Quest Giver",
+    "AdditionalArgs": "controlled-image",
+    "Id": "BlankWhiteCircle",
+    "TextureProviderName": "Preview.Sprite",
+    "KeyID": "",
+    "IsVisible": "false",
+    "DoneLbl": "Done"
+  },
+  "Lists": {
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#1 > Widget > AnimatedDropdownWidget[Id=DropdownParent] > Widget[Id=DropdownClipWidget] > BrushWidget[Id=DropdownContainerWidget] > ScrollablePanel[Id=ScrollablePanel] > Widget[Id=ClipRect] > ListPanel[Id=PrimaryUsageSelectorList]": [
+      {
+        "__key": "date",
+        "StringItem": "Date Started",
+        "CanBeSelected": "true"
+      }
+    ],
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#2 > ScrollablePanel > Widget[Id=QuestsClipRect] > NavigatableListPanel[Id=QuestsList] > NavigatableListPanel[Id=ActiveQuestsList]": [
+      {
+        "__key": "grain",
+        "Name": "Village Needs Grain",
+        "IsSelected": "true",
+        "IsMainQuest": "false",
+        "IsNavalQuest": "false",
+        "IsCompleted": "false",
+        "IsCompletedSuccessfully": "false",
+        "IsRemainingDaysHidden": "false",
+        "IsTrackable": "true",
+        "IsTracked": "true",
+        "IsUpdated": "false",
+        "RemainingDaysTextCombined": "12 days"
+      },
+      {
+        "__key": "banner",
+        "Name": "Investigate the Banner",
+        "IsSelected": "false",
+        "IsMainQuest": "true",
+        "IsNavalQuest": "false",
+        "IsCompleted": "false",
+        "IsCompletedSuccessfully": "false",
+        "IsRemainingDaysHidden": "false",
+        "IsTrackable": "true",
+        "IsTracked": "false",
+        "IsUpdated": "false",
+        "RemainingDaysTextCombined": ""
+      }
+    ],
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#2 > ScrollablePanel > Widget[Id=QuestsClipRect] > NavigatableListPanel[Id=QuestsList] > NavigatableListPanel[Id=OldQuestsList]": [
+      {
+        "__key": "escort",
+        "Name": "Escort the Caravan",
+        "IsSelected": "false",
+        "IsMainQuest": "false",
+        "IsNavalQuest": "false",
+        "IsCompleted": "true",
+        "IsCompletedSuccessfully": "true",
+        "IsRemainingDaysHidden": "true",
+        "IsTrackable": "true",
+        "IsTracked": "false",
+        "IsUpdated": "false",
+        "RemainingDaysTextCombined": ""
+      }
+    ],
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=ParentList] > ListPanel[Id=CurrentQuestStagesList]": [
+      {
+        "__key": "delivery",
+        "IsNew": "false",
+        "DateText": "Summer 12, 1084",
+        "DescriptionText": "Deliver 10 grain to the village elder.",
+        "ProgressType": "2",
+        "TargetProgress": "10",
+        "NegativeTargetProgress": "0",
+        "CurrentProgress": "4",
+        "IsValid": "true",
+        "HasATask": "true",
+        "TaskName": "Grain delivered"
+      },
+      {
+        "__key": "accepted",
+        "IsNew": "false",
+        "DateText": "Summer 10, 1084",
+        "DescriptionText": "The elder asked for help with the harvest.",
+        "ProgressType": "0",
+        "TargetProgress": "0",
+        "NegativeTargetProgress": "0",
+        "CurrentProgress": "0",
+        "IsValid": "false",
+        "HasATask": "false",
+        "TaskName": ""
+      }
+    ]
+  },
+  "WidgetStates": {
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=ParentList] > ListPanel[Id=CurrentQuestStagesList] > ItemTemplate > QuestStageItemWidget > ListPanel[Id=QuestInnerContentParentListPanel] > Widget[Id=CheckboxVisual]": {
+      "IsVisible": "false"
+    },
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#2 > ButtonWidget#1 > TextWidget > InputKeyVisualWidget": {
+      "KeyText": "Key"
+    },
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#2 > ButtonWidget#2 > TextWidget > Widget > InputKeyVisualWidget": {
+      "KeyText": "Key"
+    }
+  },
+  "KeyBoundsSelectors": [
+    "Window"
+  ],
+  "OptionalConnectionExplanations": {
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#1 > Widget > AnimatedDropdownWidget[Id=DropdownParent] > Widget[Id=DropdownClipWidget] > BrushWidget[Id=DropdownContainerWidget] > ScrollablePanel[Id=ScrollablePanel]:HorizontalScrollbar": "The shipped SandBox prefab declares no such control here.",
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#2 > ScrollablePanel:HorizontalScrollbar": "The shipped SandBox prefab declares no such control here.",
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel:HorizontalScrollbar": "The shipped SandBox prefab declares no such control here.",
+    "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=ParentList] > ListPanel[Id=CurrentQuestStagesList] > ItemTemplate > QuestStageItemWidget > ListPanel[Id=QuestInnerContentParentListPanel] > Widget#1 > ValueBasedVisibilityWidget#1 > SliderWidget:Filler": "The shipped SandBox prefab declares no such control here."
+  },
+  "ExpectedWarnings": [
+    {
+      "Code": "legacy.f9d5e577e6896826",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#1 > Widget > AnimatedDropdownWidget[Id=DropdownParent] > Widget[Id=DropdownClipWidget] > BrushWidget[Id=DropdownContainerWidget] > ScrollablePanel[Id=ScrollablePanel]: optional 'HorizontalScrollbar' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.4fae2efdd5fb6101",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > BrushListPanel[Id=LeftListParent] > ListPanel#2 > ScrollablePanel: optional 'HorizontalScrollbar' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.a20f1bcb05206f9c",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel: optional 'HorizontalScrollbar' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.0d33630213b8486a",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=ParentList] > ListPanel[Id=CurrentQuestStagesList] > ItemTemplate > QuestStageItemWidget > ListPanel[Id=QuestInnerContentParentListPanel] > Widget#1 > ValueBasedVisibilityWidget#1 > SliderWidget: optional 'Filler' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.0d33630213b8486a",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget[Id=QuestsScreenWidget] > ListPanel#1 > Widget > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=ParentList] > ListPanel[Id=CurrentQuestStagesList] > ItemTemplate > QuestStageItemWidget > ListPanel[Id=QuestInnerContentParentListPanel] > Widget#1 > ValueBasedVisibilityWidget#1 > SliderWidget: optional 'Filler' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.a6e2b5f7fdc64034",
+      "WidgetIdOrPath": "$document",
+      "Message": "Sprite 'SPParty\\ScrollBar01TrackBG@2x' is missing. No exact sprite or texture identity exists in the module dependency scope.",
+      "Reason": "The shipped prefab references a sprite absent from the installed packages."
+    }
+  ],
+  "Masks": [],
+  "BoundsTolerance": 0,
+  "BoundsToleranceReason": null,
+  "PixelToleranceOverride": null
+}

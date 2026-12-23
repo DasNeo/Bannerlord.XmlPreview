@@ -1,0 +1,58 @@
+{
+  "SchemaVersion": 1,
+  "Id": "sandbox-mission-quest-bar",
+  "PrefabIdentity": "modules/sandbox/gui/prefabs/mission/missionquestbar.xml",
+  "CaptureProfile": {
+    "Id": "sandbox-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "Scene": "SandBox mission-missionquestbar preview",
+  "DataState": "Explicit illustrative values and keyed list items; no live game state",
+  "AssetModule": null,
+  "ScopeWidgetTypes": [],
+  "Bindings": {
+    "HasQuestLevel": "true",
+    "CurrentQuestLevel": "40",
+    "MaximumQuestLevel": "100",
+    "MinimumQuestLevel": "0",
+    "CurrentQuestLevelRatio": "0.4"
+  },
+  "Lists": {},
+  "WidgetStates": {},
+  "KeyBoundsSelectors": [
+    "Window"
+  ],
+  "OptionalConnectionExplanations": {
+    "Window > Widget > Widget > Widget[Id=Background] > SliderWidget[Id=DetectionSlider]:Handle": "The shipped SandBox prefab declares no such control here."
+  },
+  "ExpectedWarnings": [
+    {
+      "Code": "legacy.873f579babdc8434",
+      "WidgetIdOrPath": "$document",
+      "Message": "No <Constants> section found. Using generic preview defaults.",
+      "Reason": "This SandBox prefab omits Constants; the preview uses its documented generic defaults."
+    },
+    {
+      "Code": "legacy.a8313c91d8f4b234",
+      "WidgetIdOrPath": "$document",
+      "Message": "Widget reference 'Handle=\"SliderHandle\"' on 'SliderWidget[Id=DetectionSlider]' could not be resolved: segment 'SliderHandle' was not found under 'SliderWidget[Id=DetectionSlider]'",
+      "Reason": "The shipped prefab names a slider handle it does not declare; the fill renders without it."
+    },
+    {
+      "Code": "legacy.27c7029cc9f5d636",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget > Widget > Widget[Id=Background] > SliderWidget[Id=DetectionSlider]: optional 'Handle' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    }
+  ],
+  "Masks": [],
+  "BoundsTolerance": 0,
+  "BoundsToleranceReason": null,
+  "PixelToleranceOverride": null
+}

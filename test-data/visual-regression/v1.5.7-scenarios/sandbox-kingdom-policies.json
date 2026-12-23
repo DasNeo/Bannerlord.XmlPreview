@@ -1,0 +1,181 @@
+{
+  "SchemaVersion": 1,
+  "Id": "sandbox-kingdom-policies",
+  "PrefabIdentity": "modules/sandbox/gui/prefabs/kingdommanagement/policies/policiespanel.xml",
+  "CaptureProfile": {
+    "Id": "sandbox-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "Scene": "SandBox kingdommanagement-policies-policiespanel preview",
+  "DataState": "Explicit illustrative values and keyed list items; no live game state",
+  "AssetModule": null,
+  "ScopeWidgetTypes": [],
+  "Bindings": {
+    "Show": "true",
+    "PoliciesText": "Policies",
+    "IsSelected": "false",
+    "Name": "Royal Guard",
+    "ActivePoliciesText": "Active Policies",
+    "NumOfActivePoliciesText": "(1)",
+    "OtherPoliciesText": "Other Policies",
+    "NumOfOtherPoliciesText": "(3)",
+    "IsAcceptableItemSelected": "true",
+    "Explanation": "The ruler keeps a larger personal party.",
+    "Text": "Sample",
+    "PolicyAcceptanceText": "Policy Support",
+    "PolicyLikelihood": "60",
+    "PolicyLikelihoodText": "60%",
+    "CanProposeOrDisavowPolicy": "true",
+    "ProposeActionExplanationText": "Propose this policy to the kingdom.",
+    "ProposeOrDisavowText": "Propose",
+    "ProposalAndDisavowalCost": "100",
+    "NoItemSelectedText": ""
+  },
+  "Lists": {
+    "Window > Widget > ListPanel > BrushListPanel > ListPanel[Id=PoliciesLeftList] > ScrollablePanel > Widget[Id=PolicyListClipRect] > NavigatableListPanel[Id=PolicyList] > Widget[Id=ActivePoliciesParentWidget] > NavigatableListPanel[Id=ActivePoliciesList]": [
+      {
+        "__key": "charter",
+        "Name": "Charter of Liberties",
+        "IsSelected": "false"
+      }
+    ],
+    "Window > Widget > ListPanel > BrushListPanel > ListPanel[Id=PoliciesLeftList] > ScrollablePanel > Widget[Id=PolicyListClipRect] > NavigatableListPanel[Id=PolicyList] > Widget[Id=OtherPoliciesParentWidget] > NavigatableListPanel[Id=OtherPoliciesList]": [
+      {
+        "__key": "guard",
+        "Name": "Royal Guard",
+        "IsSelected": "true"
+      },
+      {
+        "__key": "council",
+        "Name": "Senate",
+        "IsSelected": "false"
+      },
+      {
+        "__key": "tax",
+        "Name": "War Tax",
+        "IsSelected": "false"
+      }
+    ],
+    "Window > Widget > ListPanel > Widget > Widget#2 > ScrollablePanel > Widget[Id=MyClipRect] > ListPanel[Id=PolicyContent]": [
+      {
+        "__key": "size",
+        "Text": "Ruler party size is increased"
+      },
+      {
+        "__key": "influence",
+        "Text": "Other clans lose influence"
+      }
+    ]
+  },
+  "WidgetStates": {},
+  "KeyBoundsSelectors": [
+    "Window"
+  ],
+  "OptionalConnectionExplanations": {
+    "Window > Widget > ListPanel > BrushListPanel > ListPanel[Id=PoliciesLeftList] > ScrollablePanel:HorizontalScrollbar": "The shipped SandBox prefab declares no such control here.",
+    "Window > Widget > ListPanel > Widget > Widget#2 > ScrollablePanel:HorizontalScrollbar": "The shipped SandBox prefab declares no such control here.",
+    "Window > Widget > ListPanel > Widget > ListPanel > SliderWidget:Filler": "The shipped SandBox prefab declares no such control here."
+  },
+  "ExpectedWarnings": [
+    {
+      "Code": "legacy.a1b56bbc8c5c3024",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.1.Width' could not resolve brush metric 'Width' from 'Kingdom.Policies.Sort.1'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.c9262c6c38312ab7",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.1.Height' could not resolve brush metric 'Height' from 'Kingdom.Policies.Sort.1'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.26337a7aa2ca23a0",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.2.Width' could not resolve brush metric 'Width' from 'Kingdom.Policies.Sort.2'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.5d30db594c385333",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.2.Height' could not resolve brush metric 'Height' from 'Kingdom.Policies.Sort.2'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.6246fdf162c97cee",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.3.Width' could not resolve brush metric 'Width' from 'Kingdom.Policies.Sort.3'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.bbaffcbde6ba62f3",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.3.Height' could not resolve brush metric 'Height' from 'Kingdom.Policies.Sort.3'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.132e8105b213e5fe",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.4.Width' could not resolve brush metric 'Width' from 'Kingdom.Policies.Sort.4'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.e693748ed158fb33",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.4.Height' could not resolve brush metric 'Height' from 'Kingdom.Policies.Sort.4'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.53b0874fa017e9d5",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.5.Width' could not resolve brush metric 'Width' from 'Kingdom.Policies.Sort.5'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.5443edcf65d62352",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Kingdom.Policies.Sort.5.Height' could not resolve brush metric 'Height' from 'Kingdom.Policies.Sort.5'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.6a30206f0ca5e5f4",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Conversation.Relation.Handle.Height' could not resolve brush metric 'Height' from 'Conversation.Relation.Handle'.",
+      "Reason": "The shipped brush does not define this metric; the dependent size keeps its documented default."
+    },
+    {
+      "Code": "legacy.6c2f13f278d7c9cc",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget > ListPanel > BrushListPanel > ListPanel[Id=PoliciesLeftList] > ScrollablePanel: optional 'HorizontalScrollbar' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.485fb5daf6260a7f",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget > ListPanel > Widget > Widget#2 > ScrollablePanel: optional 'HorizontalScrollbar' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.1dc0fa4b4b6b9c30",
+      "WidgetIdOrPath": "$document",
+      "Message": "Window > Widget > ListPanel > Widget > ListPanel > SliderWidget: optional 'Filler' missing: The shipped SandBox prefab declares no such control here.",
+      "Reason": "The shipped prefab omits this control; its Optional Connection remains diagnostic."
+    },
+    {
+      "Code": "legacy.a6e2b5f7fdc64034",
+      "WidgetIdOrPath": "$document",
+      "Message": "Sprite 'SPParty\\ScrollBar01TrackBG@2x' is missing. No exact sprite or texture identity exists in the module dependency scope.",
+      "Reason": "The shipped prefab references a sprite absent from the installed packages."
+    }
+  ],
+  "Masks": [],
+  "BoundsTolerance": 0,
+  "BoundsToleranceReason": null,
+  "PixelToleranceOverride": null
+}

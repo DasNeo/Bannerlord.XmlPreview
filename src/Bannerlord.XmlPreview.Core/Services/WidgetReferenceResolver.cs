@@ -87,7 +87,7 @@ public sealed class WidgetReferenceResolver : IWidgetReferenceResolver
             return false;
         }
 
-        return attributeName is "ClipRect" or "Handle" or "Filler" or "Button" or "EquipButton" ||
+        return attributeName is "ClipRect" or "Handle" or "Filler" or "Button" or "EquipButton" or "FixedHeader" ||
                attributeName.EndsWith("Scrollbar", StringComparison.OrdinalIgnoreCase) ||
                attributeName.Contains("Widget", StringComparison.OrdinalIgnoreCase) ||
                attributeName.EndsWith("Panel", StringComparison.OrdinalIgnoreCase) ||

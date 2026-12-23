@@ -1,0 +1,86 @@
+{
+  "SchemaVersion": 1,
+  "Id": "m3-conversation",
+  "PrefabIdentity": "modules/native/gui/prefabs/conversation/spconversation.xml",
+  "CaptureProfile": {
+    "Id": "m3-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "Scene": "Scoped Native image-family acceptance",
+  "DataState": "Native image properties and brushes; deterministic Banner icon 101 supplied by Preview.Sprite, fixed arguments; Tableau explicitly runtime-only.",
+  "AssetModule": "SandBox",
+  "Bindings": {
+    "IsPersuading": "true"
+  },
+  "WidgetStates": {
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#1 > GridWidget > ItemTemplate > Widget > ImageIdentifierWidget": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#2 > ImageIdentifierWidget": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#4 > ImageIdentifierWidget": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#5 > GridWidget > ItemTemplate > Widget > ImageIdentifierWidget": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > ConversationScreenButtonWidget > DimensionSyncWidget > ListPanel > Widget > ImageIdentifierWidget[Id=ConversedHeroBanner]": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    }
+  },
+  "Lists": {},
+  "KeyBoundsSelectors": [
+    "Window",
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#1 > GridWidget > ItemTemplate > Widget > ImageIdentifierWidget",
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#2 > ImageIdentifierWidget",
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#4 > ImageIdentifierWidget",
+    "Window > ConversationScreenButtonWidget > ListPanel > Widget#5 > GridWidget > ItemTemplate > Widget > ImageIdentifierWidget",
+    "Window > ConversationScreenButtonWidget > ListPanel[Id=VerticalContainer] > ListPanel[Id=BottomPanelsContainer] > Widget[Id=AnswerListContainer] > NavigatableListPanel[Id=AnswerList] > ItemTemplate > ConversationOptionListPanel > Widget[Id=OptionButtonParent] > ButtonWidget[Id=OptionButton] > ConversationItemImageWidget > ImageWidget",
+    "Window > ConversationScreenButtonWidget > ListPanel[Id=VerticalContainer] > ListPanel[Id=PersuationExtensionListPanel] > Widget[Id=PersuationExtensionParent] > ImageWidget[Id=PersuationExtension]",
+    "Window > ConversationScreenButtonWidget > DimensionSyncWidget > ListPanel > Widget > ImageIdentifierWidget[Id=ConversedHeroBanner]"
+  ],
+  "ExpectedWarnings": [
+    {
+      "Code": "legacy.32b7afbef2202e3a",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Conversation.Relation.Handle.Width' could not resolve brush metric 'Width' from 'Conversation.Relation.Handle'.",
+      "Reason": "Exact installed scoped fixture diagnostic: Native loader limitations or documented missing assets, outside the selected image-family behavior. No warning-count allowance."
+    },
+    {
+      "Code": "legacy.6a30206f0ca5e5f4",
+      "WidgetIdOrPath": "$document",
+      "Message": "Constant 'Conversation.Relation.Handle.Height' could not resolve brush metric 'Height' from 'Conversation.Relation.Handle'.",
+      "Reason": "Exact installed scoped fixture diagnostic: Native loader limitations or documented missing assets, outside the selected image-family behavior. No warning-count allowance."
+    },
+    {
+      "Code": "legacy.8bb3b602cdccc92e",
+      "WidgetIdOrPath": "$document",
+      "Message": "Binding '@ProgressText' had no mock value. Preview generated 'Progress'.",
+      "Reason": "Exact installed scoped fixture diagnostic: Native loader limitations or documented missing assets, outside the selected image-family behavior. No warning-count allowance."
+    }
+  ],
+  "Masks": [],
+  "BoundsTolerance": 0,
+  "ScopeWidgetTypes": [
+    "ImageWidget",
+    "ImageIdentifierWidget",
+    "MaskedTextureWidget"
+  ]
+}

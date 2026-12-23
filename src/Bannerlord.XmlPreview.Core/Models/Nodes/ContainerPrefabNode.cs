@@ -94,10 +94,8 @@ public abstract class ContainerPrefabNode : PrefabNode
                     ? context.ResolveBrushSelectionRect(brushId, isDisabled, baseContainerSize)
                     : new Rect(new Point(0, 0), baseContainerSize);
 
-            var childOrigin = _frameBrush && string.IsNullOrWhiteSpace(spriteId) && !selectionRect.IsEmpty
-                ? new Point(0, -Math.Max(0, selectionRect.Y))
-                : new Point(0, 0);
-            childLayoutRect = new Rect(childOrigin, baseContainerSize);
+            // The game lays children out from the widget's own edges, whatever transparent margin its brush has.
+            childLayoutRect = new Rect(new Point(0, 0), baseContainerSize);
             if (renderChildren)
             {
                 childCanvas.Children.Clear();

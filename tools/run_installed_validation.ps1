@@ -17,10 +17,17 @@ try {
     & dotnet test (Join-Path $repoRoot 'Bannerlord.XmlPreview.sln') --no-restore -m:1
     if ($LASTEXITCODE -ne 0) { throw 'Unit, authoring, image, installed acceptance or portable tests failed.' }
     $reports = @()
-    foreach ($id in @('m3-conversation', 'm3-banner-builder', 'm3-land-management')) {
-        $metadata = if ($id -eq 'm3-land-management') { 'm3-mod-baselines' } else { 'issue-11-native-baselines' }
+    $installedCases = [ordered]@{
+        'm3-conversation' = 'v1.5.7-image-baselines'
+        'm3-banner-builder' = 'v1.5.7-image-baselines'
+        'sandbox-quests' = 'v1.5.7-sandbox-baselines'
+        'sandbox-mission-quest-bar' = 'v1.5.7-sandbox-baselines'
+        'sandbox-army-screen' = 'v1.5.7-sandbox-baselines'
+        'sandbox-kingdom-policies' = 'v1.5.7-sandbox-baselines'
+    }
+    foreach ($id in $installedCases.Keys) {
         $caseOutput = Join-Path $OutputRoot $id
-        & $cli compare --scenario (Join-Path $data "m3-scenarios/$id.json") --metadata (Join-Path $data $metadata) `
+        & $cli compare --scenario (Join-Path $data "v1.5.7-scenarios/$id.json") --metadata (Join-Path $data $installedCases[$id]) `
             --bannerlord-root $BannerlordRoot --output $caseOutput --mode StructureOnly
         if ($LASTEXITCODE -ne 0) { throw "Installed structural acceptance failed for $id. Artifacts retained in $caseOutput." }
         $report = Get-Content (Join-Path $caseOutput 'report.json') -Raw | ConvertFrom-Json
@@ -34,7 +41,7 @@ try {
         [ordered]@{Family='BannerTableauWidget';Status='Placeholder';Scope='Explicit runtime-only placeholder and Partial';Limit='Runtime tableau rendering is deferred.'},
         [ordered]@{Family='Code Widget';Status='Placeholder';Scope='Labeled placeholder and Partial';Limit='Mod executable code is never loaded.'}
     )
-    [ordered]@{SchemaVersion=1;Validation='All solution tests and three installed structural comparisons passed';Screens=$reports;Families=$rows} |
+    [ordered]@{SchemaVersion=1;Validation='All solution tests and six installed structural comparisons passed';Screens=$reports;Families=$rows} |
         ConvertTo-Json -Depth 10 | Set-Content (Join-Path $OutputRoot 'fidelity.json') -Encoding utf8
     $markdown = @('# M3 image fidelity', '', 'Generated only after unit, rendered-pixel, installed asset and structural assertions pass. In-game screenshot comparison remains optional.', '', '| Family | Status | Verified scope | Limit |', '| --- | --- | --- | --- |')
     foreach ($row in $rows) { $markdown += "| $($row.Family) | $($row.Status) | $($row.Scope) | $($row.Limit) |" }

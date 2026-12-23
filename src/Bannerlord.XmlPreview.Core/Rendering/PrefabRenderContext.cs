@@ -857,7 +857,7 @@ public sealed partial class PrefabRenderContext
         }
     }
 
-    private void MaterializeFill(RenderedWidgetRegistration widget, bool isVertical)
+    private void MaterializeFill(RenderedWidgetRegistration widget, bool isVertical, string? directionAlignment)
     {
         if (!TryResolveReferencedWidget(widget.Attributes, "FillWidget", out var fillWidget))
         {
@@ -887,25 +887,33 @@ public sealed partial class PrefabRenderContext
             return;
         }
 
+        var isClipped = TryResolveReferencedWidget(widget.Attributes, "ClipWidget", out var clipWidget);
         var fillFromEnd = isVertical
             ? ResolveBoolean(widget.Attributes, "IsDirectionUpward")
             : ResolveBoolean(widget.Attributes, "IsDirectionRightward", fillWidget.Element.HorizontalAlignment != HorizontalAlignment.Right);
-        var hostSize = ResolveFillBarHostSize(widget, fillWidget, isVertical);
+        var hostSize = isClipped
+            ? Measure(clipWidget.Element, clipWidget.Attributes, ResolveRegisteredParentSize(clipWidget))
+            : ResolveRegisteredParentSize(fillWidget);
         var hostLength = isVertical ? hostSize.Height : hostSize.Width;
         if (hostLength <= 0)
         {
             return;
         }
 
-        var fillLength = CalculateFillBarLength(hostLength, fillWidget.Element.Margin, initialAmount, maxAmount, isVertical);
+        // The game sizes a fill from the parent of the fill widget; its own suggested size is ignored.
+        var fillLength = CalculateFillBarLength(hostLength, FillMargin(fillWidget, isClipped), initialAmount, maxAmount, isVertical);
         var changeDelta = double.IsNaN(currentAmount)
             ? 0d
             : Math.Clamp(currentAmount - initialAmount, -maxAmount, maxAmount);
-        var changeLength = CalculateFillBarLength(hostLength, fillWidget.Element.Margin, Math.Abs(changeDelta), maxAmount, isVertical);
+        void Place(RenderedWidgetRegistration target, double length, double offset)
+        {
+            if (isClipped) ConfigureFillBarElement(target, length, isVertical, fillFromEnd, offset);
+            else PlaceFillBarElement(target, length, isVertical, hostLength, directionAlignment, offset);
+        }
 
-        ConfigureFillBarElement(fillWidget, fillLength, isVertical, fillFromEnd, 0d);
+        Place(fillWidget, fillLength, 0d);
 
-        if (TryResolveReferencedWidget(widget.Attributes, "ClipWidget", out var clipWidget))
+        if (isClipped)
         {
             clipWidget.Element.ClipToBounds = true;
             ConfigureFillBarElement(clipWidget, fillLength, isVertical, fillFromEnd, 0d);
@@ -916,13 +924,15 @@ public sealed partial class PrefabRenderContext
             var completelyFillChange = ResolveBoolean(widget.Attributes, "CompletelyFillChange");
             var showNegativeChange = ResolveBoolean(widget.Attributes, "ShowNegativeChange");
             var customChangeColor = ResolveBoolean(widget.Attributes, "CustomChangeColor");
+            var changeMargin = FillMargin(changeWidget, isClipped);
+            var changeLength = CalculateFillBarLength(hostLength, changeMargin, Math.Abs(changeDelta), maxAmount, isVertical);
             var normalizedDelta = maxAmount > 0 ? Math.Clamp(changeDelta / maxAmount, -1d, 1d) : 0d;
             if (normalizedDelta > 0)
             {
                 var positiveLength = completelyFillChange
-                    ? CalculateFillBarLength(hostLength, changeWidget.Element.Margin, Math.Clamp(currentAmount, 0d, maxAmount), maxAmount, isVertical)
+                    ? CalculateFillBarLength(hostLength, changeMargin, Math.Clamp(currentAmount, 0d, maxAmount), maxAmount, isVertical)
                     : Math.Max(0d, Math.Min(changeLength, hostLength - fillLength));
-                ConfigureFillBarElement(changeWidget, positiveLength, isVertical, fillFromEnd, fillLength);
+                Place(changeWidget, positiveLength, completelyFillChange && !isClipped ? 0d : fillLength);
                 changeWidget.Element.Visibility = Visibility.Visible;
                 if (!customChangeColor)
                 {
@@ -931,7 +941,7 @@ public sealed partial class PrefabRenderContext
             }
             else if (normalizedDelta < 0 && showNegativeChange)
             {
-                ConfigureFillBarElement(changeWidget, changeLength, isVertical, fillFromEnd, fillLength - changeLength);
+                Place(changeWidget, changeLength, fillLength - changeLength);
                 changeWidget.Element.Visibility = Visibility.Visible;
                 if (!customChangeColor)
                 {
@@ -940,7 +950,7 @@ public sealed partial class PrefabRenderContext
             }
             else
             {
-                ConfigureFillBarElement(changeWidget, 0d, isVertical, fillFromEnd, fillLength);
+                Place(changeWidget, 0d, fillLength);
                 changeWidget.Element.Visibility = Visibility.Collapsed;
                 ApplyPreviewState(changeWidget, "Default", includeChildren: false);
             }
@@ -1068,20 +1078,20 @@ public sealed partial class PrefabRenderContext
         {
             var width = Math.Clamp((baseValue - currentValue) / (maxValue - minValue), 0d, 1d) * sliderSize.Width;
             changeFillWidget.Element.Width = width;
-            Canvas.SetLeft(changeFillWidget.Element, Math.Max(0d, baseOffset - width));
+            SetCanvasLeft(changeFillWidget.Element, Math.Max(0d, baseOffset - width));
             ApplyPreviewState(changeFillWidget, "Positive", includeChildren: false);
         }
         else if (currentValue > baseValue)
         {
             var width = Math.Clamp((currentValue - baseValue) / (maxValue - minValue), 0d, 1d) * sliderSize.Width;
             changeFillWidget.Element.Width = width;
-            Canvas.SetLeft(changeFillWidget.Element, baseOffset);
+            SetCanvasLeft(changeFillWidget.Element, baseOffset);
             ApplyPreviewState(changeFillWidget, "Negative", includeChildren: false);
         }
         else
         {
             changeFillWidget.Element.Width = 0;
-            Canvas.SetLeft(changeFillWidget.Element, baseOffset);
+            SetCanvasLeft(changeFillWidget.Element, baseOffset);
             ApplyPreviewState(changeFillWidget, "Default", includeChildren: false);
         }
     }
@@ -1154,6 +1164,8 @@ public sealed partial class PrefabRenderContext
                 widget.Attributes,
                 horizontalAxis: false);
             ApplyScrollOffsetToInnerPanel(innerPanelWidget, clipRectWidget, scrollbarValue, horizontalAxis: false);
+            var fromBottom = string.Equals(ResolveAttributeLiteral(innerPanelWidget.Attributes, "VerticalAlignment"), "Bottom", StringComparison.OrdinalIgnoreCase);
+            _scrolledPanels.Add(new(widget, innerPanelWidget, fromBottom && verticalOverflow > 0 ? verticalOverflow - scrollbarValue : -scrollbarValue));
         }
     }
 
@@ -1317,29 +1329,109 @@ public sealed partial class PrefabRenderContext
         if (horizontalAxis)
         {
             var maxTravel = Math.Max(0d, scrollbarSize.Width - handleSize.Width);
-            Canvas.SetLeft(handleWidget.Element, maxTravel * normalized);
-            Canvas.SetTop(handleWidget.Element, 0);
+            SetCanvasLeft(handleWidget.Element, maxTravel * normalized);
+            SetCanvasTop(handleWidget.Element, (scrollbarSize.Height - handleSize.Height) / 2);
             return;
         }
 
         var verticalTravel = Math.Max(0d, scrollbarSize.Height - handleSize.Height);
-        Canvas.SetLeft(handleWidget.Element, 0);
-        Canvas.SetTop(handleWidget.Element, verticalTravel * normalized);
+        SetCanvasLeft(handleWidget.Element, (scrollbarSize.Width - handleSize.Width) / 2);
+        SetCanvasTop(handleWidget.Element, verticalTravel * normalized);
     }
 
-    private Size ResolveFillBarHostSize(RenderedWidgetRegistration widget, RenderedWidgetRegistration fillWidget, bool isVertical)
+    private Thickness FillMargin(RenderedWidgetRegistration widget, bool isClipped) => isClipped
+        ? widget.Element.Margin
+        : new Thickness(ResolveDouble(widget.Attributes, "MarginLeft", 0), ResolveDouble(widget.Attributes, "MarginTop", 0),
+            ResolveDouble(widget.Attributes, "MarginRight", 0), ResolveDouble(widget.Attributes, "MarginBottom", 0));
+
+    private void PlaceFillBarElement(RenderedWidgetRegistration widget, double length, bool isVertical, double hostLength,
+        string? directionAlignment, double offset)
     {
-        if (TryResolveReferencedWidget(widget.Attributes, "ContainerWidget", out var containerWidget))
+        var margin = FillMargin(widget, isClipped: false);
+        var near = isVertical ? margin.Top : margin.Left;
+        var far = isVertical ? margin.Bottom : margin.Right;
+        var alignment = directionAlignment ?? ResolveAttributeLiteral(widget.Attributes, isVertical ? "VerticalAlignment" : "HorizontalAlignment");
+        length = Math.Max(0d, length);
+        // Bars that fill from the far edge stack their change portion back toward the near edge.
+        var position = alignment switch
         {
-            return Measure(containerWidget.Element, containerWidget.Attributes, ResolveRegisteredParentSize(containerWidget));
+            "Center" => near + (hostLength - near - far - length) / 2 + offset,
+            "Right" or "Bottom" when directionAlignment is not null => hostLength - far - length - offset,
+            "Right" or "Bottom" => hostLength - far - length + offset,
+            _ => near + offset
+        };
+        widget.Element.RenderTransform = Transform.Identity;
+        if (isVertical)
+        {
+            widget.Element.VerticalAlignment = alignment switch { "Center" => VerticalAlignment.Center, "Bottom" => VerticalAlignment.Bottom, _ => VerticalAlignment.Top };
+            widget.Element.Height = length;
+            SetCanvasTop(widget.Element, position);
+        }
+        else
+        {
+            widget.Element.HorizontalAlignment = alignment switch { "Center" => HorizontalAlignment.Center, "Right" => HorizontalAlignment.Right, _ => HorizontalAlignment.Left };
+            widget.Element.Width = length;
+            SetCanvasLeft(widget.Element, position);
         }
 
-        if (TryResolveReferencedWidget(widget.Attributes, "ClipWidget", out var clipWidget))
-        {
-            return Measure(clipWidget.Element, clipWidget.Attributes, ResolveRegisteredParentSize(clipWidget));
-        }
+        widget.Element.Opacity = Math.Max(widget.Element.Opacity, length <= 0 ? 0.2 : 0.45);
+    }
 
-        return Measure(fillWidget.Element, fillWidget.Attributes, ResolveRegisteredParentSize(fillWidget));
+    // ApplyCanvasLayout moves overflowing children into the canvas and translates the canvas back.
+    // Positions assigned after that must be relative to the untranslated widget origin.
+    private readonly Dictionary<Canvas, Vector> _canvasShifts = new();
+
+    private Vector CanvasShift(FrameworkElement element) =>
+        VisualTreeHelper.GetParent(element) is Canvas canvas ? _canvasShifts.GetValueOrDefault(canvas) : default;
+
+    private void SetCanvasLeft(FrameworkElement element, double left) => Canvas.SetLeft(element, left - CanvasShift(element).X);
+
+    private void SetCanvasTop(FrameworkElement element, double top) => Canvas.SetTop(element, top - CanvasShift(element).Y);
+
+    private readonly record struct ScrolledPanel(RenderedWidgetRegistration Owner, RenderedWidgetRegistration InnerPanel, double VerticalOffset);
+    private readonly List<ScrolledPanel> _scrolledPanels = [];
+
+    /// <summary>Moves a fixed section header onto its spacer, kept inside the scroll viewport with the other headers.</summary>
+    // Arranging a list by hand would give the contents of a hidden panel bounds they do not have.
+    private static bool IsInsideCollapsedElement(DependencyObject? element)
+    {
+        for (; element is not null; element = VisualTreeHelper.GetParent(element))
+            if (element is UIElement { Visibility: Visibility.Collapsed }) return true;
+        return false;
+    }
+
+    private void PinHeader(BehaviorGraphPlan plan, RenderedWidgetRegistration spacer, WidgetId? headerId)
+    {
+        if (headerId is not { } id || !_graphElements.TryGetValue(id, out var header) ||
+            VisualTreeHelper.GetParent(header.Element) is not Canvas ||
+            VisualTreeHelper.GetParent(spacer.Element) is not Panel host ||
+            IsInsideCollapsedElement(host))
+            return;
+        var scrolled = _scrolledPanels.FirstOrDefault(p => ReferenceEquals(p.InnerPanel.ChildHost, host) || ReferenceEquals(p.InnerPanel.Element, host));
+        if (scrolled.Owner is null) return;
+
+        double HeaderHeight(RenderedWidgetRegistration widget) => ResolveDouble(widget.Attributes,
+            HasAttribute(widget.Attributes, "HeaderHeight") ? "HeaderHeight" : "SuggestedHeight", 0);
+        var headers = plan.Contributions
+            .Where(c => c.Contribution is LayoutContribution { Intent: LayoutIntent.PinHeader } && _graphElements.ContainsKey(c.Widget))
+            .Select(c => _graphElements[c.Widget])
+            .Where(w => ReferenceEquals(VisualTreeHelper.GetParent(w.Element), host))
+            .OrderBy(w => host.Children.IndexOf(w.Element)).ToArray();
+        var index = Array.FindIndex(headers, w => ReferenceEquals(w.Element, spacer.Element));
+        var top = headers.Take(index).Sum(HeaderHeight) + headers.Take(index + 1).Sum(w => ResolveDouble(w.Attributes, "AdditionalTopOffset", 0));
+        var bottom = headers.Skip(index + 1).Sum(HeaderHeight) + headers.Skip(index).Sum(w => ResolveDouble(w.Attributes, "AdditionalBottomOffset", 0));
+
+        var viewport = Measure(scrolled.Owner.Element, scrolled.Owner.Attributes, ResolveRegisteredParentSize(scrolled.Owner));
+        var inner = scrolled.InnerPanel;
+        var content = Measure(inner.Element, inner.Attributes, new Size(
+            UsesCoverChildren(inner.Attributes, "WidthSizePolicy") ? double.PositiveInfinity : viewport.Width,
+            UsesCoverChildren(inner.Attributes, "HeightSizePolicy") ? double.PositiveInfinity : viewport.Height));
+        inner.Element.Arrange(new Rect(content));
+        var position = spacer.Element.TransformToAncestor(inner.Element).Transform(new Point(0, 0)).Y + scrolled.VerticalOffset;
+        var target = Math.Max(top, Math.Min(position, viewport.Height - bottom));
+        // The game replaces the header's own vertical offset, so alignment and margins stay in effect.
+        var current = Canvas.GetTop(header.Element);
+        Canvas.SetTop(header.Element, (double.IsNaN(current) ? 0d : current) - ResolveDouble(header.Attributes, "PositionYOffset", 0) + target);
     }
 
     private static double CalculateFillBarLength(
@@ -1384,7 +1476,7 @@ public sealed partial class PrefabRenderContext
         widget.Element.Opacity = Math.Max(widget.Element.Opacity, length <= 0 ? 0.2 : 0.45);
     }
 
-    private static void PositionDividerWidget(
+    private void PositionDividerWidget(
         RenderedWidgetRegistration dividerWidget,
         RenderedWidgetRegistration changeWidget,
         double fillLength,
@@ -1396,12 +1488,12 @@ public sealed partial class PrefabRenderContext
         if (isVertical)
         {
             var boundary = changeDelta >= 0 ? fillLength + changeLength : fillLength;
-            Canvas.SetTop(dividerWidget.Element, Math.Max(0d, boundary - dividerSize));
+            SetCanvasTop(dividerWidget.Element, Math.Max(0d, boundary - dividerSize));
         }
         else
         {
             var boundary = changeDelta >= 0 ? fillLength + changeLength : fillLength;
-            Canvas.SetLeft(dividerWidget.Element, Math.Max(0d, boundary - dividerSize));
+            SetCanvasLeft(dividerWidget.Element, Math.Max(0d, boundary - dividerSize));
         }
     }
 
@@ -1747,7 +1839,8 @@ public sealed partial class PrefabRenderContext
                         case LayoutIntent.Dropdown: MaterializeDropdown(widget); break;
                         case LayoutIntent.RadialChildren: MaterializeRadialChildren(widget); break;
                         case LayoutIntent.ScrollHandle: MaterializeScrollHandle(widget); break;
-                        case LayoutIntent.Fill: MaterializeFill(widget, layout.Value == "Vertical"); break;
+                        case LayoutIntent.Fill: MaterializeFill(widget, layout.Axis == "Vertical", layout.Value); break;
+                        case LayoutIntent.PinHeader: PinHeader(plan, widget, layout.Source); break;
                         case LayoutIntent.TargetState: MaterializeTargetState(widget); break;
                         case LayoutIntent.DelayedState: MaterializeDelayedState(widget); break;
                         case LayoutIntent.SliderFill: MaterializeSliderFill(widget); break;
@@ -1759,8 +1852,8 @@ public sealed partial class PrefabRenderContext
                             if (layout.Source is { } handleId && _graphElements.TryGetValue(handleId, out var handle))
                             {
                                 var handleSize = Measure(handle.Element, handle.Attributes, hostSize);
-                                if (vertical) Canvas.SetTop(handle.Element, Math.Max(0, hostSize.Height - handleSize.Height) * fraction);
-                                else Canvas.SetLeft(handle.Element, Math.Max(0, hostSize.Width - handleSize.Width) * fraction);
+                                if (vertical) SetCanvasTop(handle.Element, Math.Max(0, hostSize.Height - handleSize.Height) * fraction);
+                                else SetCanvasLeft(handle.Element, Math.Max(0, hostSize.Width - handleSize.Width) * fraction);
                             }
                             if (layout.SecondaryTarget is { } fillerId && _graphElements.TryGetValue(fillerId, out var filler))
                             {
@@ -2755,8 +2848,11 @@ public sealed partial class PrefabRenderContext
             }
         }
 
+        var isShifted = !DoubleUtil.AreClose(offsetX, 0) || !DoubleUtil.AreClose(offsetY, 0);
+        if (isShifted) _canvasShifts[canvas] = new Vector(offsetX, offsetY);
+        else _canvasShifts.Remove(canvas);
         canvas.Margin = new Thickness(0);
-        canvas.RenderTransform = !DoubleUtil.AreClose(offsetX, 0) || !DoubleUtil.AreClose(offsetY, 0)
+        canvas.RenderTransform = isShifted
             ? new TranslateTransform(offsetX, offsetY)
             : Transform.Identity;
         canvas.Width = contentBounds.Width;
