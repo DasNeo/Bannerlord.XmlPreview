@@ -11,6 +11,9 @@ public interface ITemplateMockService
         string sourcePath,
         TemplateMockDefinition definition);
 
+    /// <summary>Gives a newly loaded document the list entries the user edited before, so they take part in its first render.</summary>
+    void RestoreEditedItems(PrefabDocument document);
+
     void ApplyItems(
         string sourcePath,
         TemplateMockDefinition definition,

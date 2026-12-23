@@ -99,6 +99,7 @@ public partial class App : Application
         services.AddSingleton<IWidgetTextSourceProvider, BannerlordWidgetTextSourceProvider>();
         services.AddSingleton<IWidgetDebugMetadataProvider, BannerlordWidgetDebugMetadataProvider>();
         services.AddSingleton<IPrefabLoader, PrefabLoader>();
+        services.AddSingleton<IImageBindingFinder, ImageBindingFinder>();
         services.AddSingleton<Bannerlord.XmlPreview.Core.Behaviors.IBehaviorRuleProvider, Bannerlord.XmlPreview.Behaviors.Bannerlord.BannerlordBehaviorRuleProvider>();
         services.AddSingleton<IPrefabRenderer, PrefabRenderer>();
         services.AddSingleton<IFileDialogService, FileDialogService>();

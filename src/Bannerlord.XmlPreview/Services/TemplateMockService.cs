@@ -11,6 +11,9 @@ public sealed class TemplateMockService : ITemplateMockService
     private readonly Dictionary<string, Dictionary<string, IReadOnlyList<IReadOnlyDictionary<string, string>>>>
         _itemsBySourcePath = new(StringComparer.OrdinalIgnoreCase);
 
+    // Untouched lists are left alone, because their generated entry must keep following changes to shared bindings.
+    private readonly HashSet<(string SourcePath, string TargetKey)> _edited = [];
+
     private readonly Bannerlord.XmlPreview.Preview.Bannerlord.PreviewBindingStore _bindings;
     private readonly IPreviewDataSourceProvider _previewDataSourceProvider;
 
@@ -55,12 +58,23 @@ public sealed class TemplateMockService : ITemplateMockService
         return snapshot;
     }
 
+    public void RestoreEditedItems(PrefabDocument document)
+    {
+        foreach (var definition in Discover(document))
+            if (_edited.Contains(EditKey(document.SourcePath, definition.TargetKey)) &&
+                TryGetStoredItems(document.SourcePath, definition.TargetKey, out var items))
+                _previewDataSourceProvider.SetTemplateItemBindings(definition.Node, items);
+    }
+
+    private static (string, string) EditKey(string sourcePath, string targetKey) => (sourcePath.ToUpperInvariant(), targetKey);
+
     public void ApplyItems(
         string sourcePath,
         TemplateMockDefinition definition,
         IReadOnlyList<IReadOnlyDictionary<string, string>> items)
     {
         var snapshot = CreateSnapshot(items);
+        _edited.Add(EditKey(sourcePath, definition.TargetKey));
         StoreItems(sourcePath, definition.TargetKey, snapshot);
         _previewDataSourceProvider.SetTemplateItemBindings(definition.Node, snapshot);
     }

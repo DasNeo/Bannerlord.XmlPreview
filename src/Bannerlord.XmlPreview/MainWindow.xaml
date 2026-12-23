@@ -4,6 +4,7 @@
         xmlns:controls="clr-namespace:Bannerlord.XmlPreview.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:mocks="clr-namespace:Bannerlord.XmlPreview.ViewModels.Mocks"
         xmlns:viewModels="clr-namespace:Bannerlord.XmlPreview.ViewModels"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         mc:Ignorable="d"
@@ -15,6 +16,42 @@
         Background="#16181D"
         Style="{StaticResource MaterialDesignWindow}"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel, IsDesignTimeCreatable=True}">
+    <Window.Resources>
+        <DataTemplate x:Key="ImagePicker" DataType="{x:Type mocks:EditableValueViewModel}">
+            <ComboBox IsEditable="True"
+                      IsTextSearchEnabled="False"
+                      ItemsSource="{Binding ImageFiles}"
+                      SelectedItem="{Binding PickedImage}"
+                      Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                      BorderThickness="0"
+                      Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                      Foreground="#D7E0EA"
+                      ToolTip="Choose an image file of the module, or type a value"
+                      materialDesign:HintAssist.Hint="{Binding DisplayKey}"
+                      Style="{StaticResource MaterialDesignFloatingHintComboBox}" />
+        </DataTemplate>
+        <DataTemplate x:Key="ValueEditor" DataType="{x:Type mocks:EditableValueViewModel}">
+            <Grid>
+                <TextBox x:Name="PlainText"
+                         Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
+                         BorderThickness="0"
+                         Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                         Foreground="#D7E0EA"
+                         VerticalContentAlignment="Stretch"
+                         materialDesign:HintAssist.Hint="{Binding DisplayKey}"
+                         Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                <ContentControl x:Name="Picker" Focusable="False"
+                                Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ContentControl}}" />
+            </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding CanPickImage}" Value="True">
+                    <Setter TargetName="PlainText" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Picker" Property="Content" Value="{Binding}" />
+                    <Setter TargetName="Picker" Property="ContentTemplate" Value="{StaticResource ImagePicker}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
     <Grid Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -359,13 +396,7 @@
                                                                     <ItemsControl ItemsSource="{Binding Fields}">
                                                                         <ItemsControl.ItemTemplate>
                                                                             <DataTemplate>
-                                                                                <TextBox Margin="0,0,0,6"
-                                                                                         Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
-                                                                                         BorderThickness="0"
-                                                                                         Background="#161A20"
-                                                                                         Foreground="#D7E0EA"
-                                                                                         materialDesign:HintAssist.Hint="{Binding DisplayKey}"
-                                                                                         Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                                                                                <ContentControl Margin="0,0,0,6" Focusable="False" Background="#161A20" Content="{Binding}" ContentTemplate="{StaticResource ValueEditor}" />
                                                                             </DataTemplate>
                                                                         </ItemsControl.ItemTemplate>
                                                                     </ItemsControl>
@@ -408,13 +439,7 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="4,0,4,8">
-                                                <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}"
-                                                         BorderThickness="0"
-                                                         Background="#0D1015"
-                                                         Foreground="#D7E0EA"
-                                                         VerticalContentAlignment="Stretch"
-                                                         materialDesign:HintAssist.Hint="{Binding DisplayKey}"
-                                                         Style="{StaticResource MaterialDesignFloatingHintTextBox}" />
+                                                <ContentControl Focusable="False" Background="#0D1015" Content="{Binding}" ContentTemplate="{StaticResource ValueEditor}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

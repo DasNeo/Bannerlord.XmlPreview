@@ -1,7 +1,11 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Bannerlord.XmlPreview.Adapters.Bannerlord;
+using Bannerlord.XmlPreview.Interfaces;
 using Bannerlord.XmlPreview.Models;
+using Bannerlord.XmlPreview.Models.Nodes;
+using Bannerlord.XmlPreview.Services;
 using Bannerlord.XmlPreview.VisualRegression.Cli;
 using Xunit;
 
@@ -37,6 +41,39 @@ public sealed class LooseImageTests : IDisposable
         encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(64, 64, 300, 300, PixelFormats.Bgra32, null, pixels, 64 * 4)));
         using var output = File.Create(path);
         encoder.Save(output);
+    }
+
+    private sealed class GameWidget { public bool IsVisible { get; set; } }
+    private sealed class Reflection : IBannerlordWidgetReflectionService
+    {
+        public Task WarmUpAsync(CancellationToken token = default) => Task.CompletedTask;
+        public bool TryGetRenderKind(string name, out BannerlordWidgetRenderKind kind) { kind = default; return false; }
+        public bool TryGetWidgetType(string name, out Type type) { type = typeof(GameWidget); return name == "GameImage"; }
+        public bool TryGetWidgetBaseType(out Type type) { type = typeof(GameWidget); return true; }
+    }
+    private sealed class Settings(string root) : IAppSettingsService
+    {
+        public string BannerlordInstallRoot => root;
+        public bool TrySetBannerlordInstallRoot(string path, out string normalized, out string error) { normalized = path; error = ""; return false; }
+    }
+
+    [Fact]
+    public void OnlyBindingsThatACodeWidgetDeclaresItselfOfferTheModulesImages()
+    {
+        PrefabNode Node(string name, params (string Name, string Value)[] attributes) => new FallbackNode(name, attributes.ToDictionary(a => a.Name, a => a.Value), []);
+        var prefab = Path.Combine(Module, "GUI", "Prefabs", "Screen.xml");
+        PrefabDocument Document(params PrefabNode[] nodes) => new(prefab, new WindowNode(new Dictionary<string, string>(), nodes), new Dictionary<string, string>(),
+            new HashSet<string>(), PrefabWidgetPropertyMap.Empty, PrefabWidgetReferenceMap.Empty);
+        var finder = new ImageBindingFinder(new Reflection(), new BannerlordAssetCatalog(new Settings(Install), new BannerlordInstallationIndex([Module])));
+
+        var choices = finder.Find(Document(
+            Node("CrImage", ("ImagePath", "@Background"), ("isvisible", "@Shown"), ("Command.Click", "@Clicked"), ("Kind", "Fixed")),
+            Node("GameImage", ("ImageId", "@GameId")),
+            new WidgetNode("Widget", new Dictionary<string, string> { ["Text"] = "@Text" }, [Node("CrImage", ("ImagePath", "@Icon"))])));
+        Assert.Equal(["Background", "Icon"], choices.Bindings.Order());
+        Assert.Equal(["GUI/Images/bitmap.png", "GUI/Images/blue.JPG", "GUI/Images/damaged.png", "GUI/Images/red.png"], choices.For("background"));
+        Assert.Empty(choices.For("Shown"));
+        Assert.Same(ImageBindingChoices.None, finder.Find(Document(Node("GameImage", ("ImageId", "@GameId")))));
     }
 
     [Fact]

@@ -1,30 +1,12 @@
+using Bannerlord.XmlPreview.ViewModels.Mocks;
+
 namespace Bannerlord.XmlPreview.ViewModels;
 
-public sealed class EditableBindingViewModel : ViewModelBase
+public sealed class EditableBindingViewModel(
+    string key,
+    string value,
+    IReadOnlyList<string> imageFiles,
+    Action<EditableBindingViewModel> valueChanged) : EditableValueViewModel(key, value, imageFiles)
 {
-    private readonly Action<EditableBindingViewModel> _valueChanged;
-    private string _value;
-
-    public EditableBindingViewModel(string key, string value, Action<EditableBindingViewModel> valueChanged)
-    {
-        Key = key;
-        _value = value;
-        _valueChanged = valueChanged;
-    }
-
-    public string Key { get; }
-
-    public string DisplayKey => $"@{Key}";
-
-    public string Value
-    {
-        get => _value;
-        set
-        {
-            if (SetProperty(ref _value, value))
-            {
-                _valueChanged(this);
-            }
-        }
-    }
+    protected override void OnValueChanged() => valueChanged(this);
 }

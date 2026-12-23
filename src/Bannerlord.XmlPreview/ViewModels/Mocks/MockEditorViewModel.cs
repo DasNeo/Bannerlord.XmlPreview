@@ -4,6 +4,7 @@ using System.Windows.Data;
 using Bannerlord.XmlPreview.Interfaces;
 using Bannerlord.XmlPreview.Models;
 using Bannerlord.XmlPreview.Rendering;
+using Bannerlord.XmlPreview.Services;
 
 namespace Bannerlord.XmlPreview.ViewModels.Mocks;
 
@@ -42,20 +43,25 @@ public sealed class MockEditorViewModel : ViewModelBase
 
     public event EventHandler? Changed;
 
-    public void Load(PrefabDocument document, Bannerlord.XmlPreview.VisualRegression.PreviewScenario? scenario = null)
+    public void Load(PrefabDocument document, Bannerlord.XmlPreview.VisualRegression.PreviewScenario? scenario = null,
+        ImageBindingChoices? images = null)
     {
+        images ??= ImageBindingChoices.None;
         _isPopulating = true;
         try
         {
             _currentSourcePath = document.SourcePath;
-            PopulateBindings(document);
-            PopulateListMocks(document, scenario);
+            PopulateBindings(document, images);
+            PopulateListMocks(document, scenario, images);
         }
         finally
         {
             _isPopulating = false;
         }
     }
+
+    /// <summary>Call before rendering a document without a scenario; a scenario supplies its own lists.</summary>
+    public void RestoreEditedLists(PrefabDocument document) => _templateMockService.RestoreEditedItems(document);
 
     public void Clear()
     {
@@ -73,18 +79,18 @@ public sealed class MockEditorViewModel : ViewModelBase
         }
     }
 
-    private void PopulateBindings(PrefabDocument document)
+    private void PopulateBindings(PrefabDocument document, ImageBindingChoices images)
     {
         Bindings.Clear();
         foreach (var key in document.BindingKeys.OrderBy(key => key, StringComparer.OrdinalIgnoreCase))
         {
             var value = _bindings.Resolve(key);
             _bindings.Set(key, value);
-            Bindings.Add(new EditableBindingViewModel(key, value, OnBindingValueChanged));
+            Bindings.Add(new EditableBindingViewModel(key, value, images.For(key), OnBindingValueChanged));
         }
     }
 
-    private void PopulateListMocks(PrefabDocument document, Bannerlord.XmlPreview.VisualRegression.PreviewScenario? scenario)
+    private void PopulateListMocks(PrefabDocument document, Bannerlord.XmlPreview.VisualRegression.PreviewScenario? scenario, ImageBindingChoices images)
     {
         Mocks.Clear();
         _definitions.Clear();
@@ -109,6 +115,7 @@ public sealed class MockEditorViewModel : ViewModelBase
                 definition.FieldKeys,
                 items,
                 _bindings.Resolve,
+                images.For,
                 OnListMockChanged);
             _definitions[mock] = definition;
             Mocks.Add(mock);

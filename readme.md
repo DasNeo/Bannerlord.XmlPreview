@@ -46,6 +46,12 @@ Use **Scenario** controls to create, save, clone, rename, or delete a Preview Sc
 
 Scenarios are stored in `%LOCALAPPDATA%\Bannerlord.XmlPreview\Scenarios`. Use **Edit Scenario** to edit JSON for widget states, dynamic image masks, and reference capture settings. To enable editor navigation, set `BANNERLORD_PREVIEW_EDITOR` to an editor executable that accepts `--goto file:line:column`; otherwise source actions copy the location.
 
+## Show a mod's image files
+
+Mods often draw PNG or JPG files with their own widget class and build the path in C#. The preview does not run that code, so such a widget is shown as a labeled placeholder until its binding has a value. In **Bindings**, or in an entry under **Mocks**, open the dropdown of the binding and choose a file from the mod's folder. The preview updates immediately; click **Save** to keep the choice in the scenario.
+
+The dropdown appears on bindings that only the mod's own widget uses, so it can also be offered for a binding that does not hold an image. You can type any other value there. Use **Reload** to list files that were added after opening the prefab.
+
 ## Use mocks to populate a preview
 
 Prefabs normally receive text, values, and lists from the game. Supply those values through **Bindings** and **Mocks** to preview different screen states without running a campaign.

@@ -10,6 +10,9 @@ public interface IAssetCatalog
     IAssetCatalog ForPrefab(string path) => this;
     IAssetCatalog ForPrefab(string path, string? assetModule) => ForPrefab(path);
 
+    /// <summary>PNG and JPG files of the module that owns the prefab, as paths that <see cref="ImageRequest.ModuleFile"/> requests accept.</summary>
+    IReadOnlyList<string> ListModuleImages() => [];
+
     ImageResolution ResolveImage(ImageRequest request)
     {
         if (!string.IsNullOrEmpty(request.Provider) && request.Provider != "Preview.Sprite" && request.ScenarioSprite is null)
