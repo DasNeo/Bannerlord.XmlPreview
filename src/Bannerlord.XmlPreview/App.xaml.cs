@@ -111,6 +111,7 @@ public partial class App : Application
         services.AddSingleton<ITemplateMockService, TemplateMockService>();
         services.AddSingleton<IPreviewTreeBuilder, PreviewTreeBuilder>();
 
+        services.AddSingleton<IBindingUsageFinder, BindingUsageFinder>();
         services.AddSingleton<MockEditorViewModel>();
         services.AddSingleton<PreviewInspectorViewModel>();
         services.AddSingleton<MainWindowViewModel>();

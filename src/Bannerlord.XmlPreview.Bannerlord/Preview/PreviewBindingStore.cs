@@ -8,6 +8,8 @@ public sealed class PreviewBindingStore
 {
     private readonly object _gate = new();
     private readonly Dictionary<string, string> _bindings = new(PreviewDemoCatalog.MockBindings, StringComparer.OrdinalIgnoreCase);
+    /// <summary>The value a binding has before anyone sets it.</summary>
+    public static string Default(string key) => PreviewDemoCatalog.MockBindings.GetValueOrDefault(key, key);
     public string Resolve(string key) { lock (_gate) return _bindings.GetValueOrDefault(key, key); }
     public void Set(string key, string value) { lock (_gate) _bindings[key] = value; }
     public void Replace(IReadOnlyDictionary<string, string> values)

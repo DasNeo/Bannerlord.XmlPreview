@@ -7,11 +7,15 @@ namespace Bannerlord.XmlPreview.Rendering;
 public sealed class SelectionBorderAdorner : Adorner
 {
     private static readonly Brush SelectionBrush = new SolidColorBrush(Color.FromArgb(224, 0, 191, 255));
-    private static readonly Pen SelectionPen = CreateSelectionPen();
+    private static readonly Pen SelectionPen = CreateSelectionPen(DashStyles.Solid);
+    private static readonly Pen RelatedPen = CreateSelectionPen(DashStyles.Dash);
+    private readonly Pen _pen;
 
-    public SelectionBorderAdorner(UIElement adornedElement)
+    /// <param name="isRelated">Marks an element that belongs to the selection without being the selected one.</param>
+    public SelectionBorderAdorner(UIElement adornedElement, bool isRelated = false)
         : base(adornedElement)
     {
+        _pen = isRelated ? RelatedPen : SelectionPen;
         IsHitTestVisible = false;
     }
 
@@ -30,19 +34,19 @@ public sealed class SelectionBorderAdorner : Adorner
             return;
         }
 
-        var inset = SelectionPen.Thickness / 2d;
+        var inset = _pen.Thickness / 2d;
         rect = new Rect(
             rect.X + inset,
             rect.Y + inset,
-            Math.Max(0, rect.Width - SelectionPen.Thickness),
-            Math.Max(0, rect.Height - SelectionPen.Thickness));
+            Math.Max(0, rect.Width - _pen.Thickness),
+            Math.Max(0, rect.Height - _pen.Thickness));
 
-        drawingContext.DrawRectangle(null, SelectionPen, rect);
+        drawingContext.DrawRectangle(null, _pen, rect);
     }
 
-    private static Pen CreateSelectionPen()
+    private static Pen CreateSelectionPen(DashStyle dash)
     {
-        var pen = new Pen(SelectionBrush, 2);
+        var pen = new Pen(SelectionBrush, 2) { DashStyle = dash };
         pen.Freeze();
         return pen;
     }

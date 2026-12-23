@@ -19,7 +19,7 @@ using Xunit;
 
 namespace Bannerlord.XmlPreview.Tests;
 
-public sealed class AuthoringTests
+public sealed partial class AuthoringTests
 {
     [Theory]
     [InlineData("root.xml")]
@@ -341,7 +341,7 @@ public sealed class AuthoringTests
             Repository = new ScenarioRepository(Path.Combine(Directory, "scenarios"));
             var editor = new MockEditorViewModel(new TemplateMockService(data, Bindings), Bindings);
             ViewModel = new(Loader, renderer, new Dialog(), Watcher, new Settings(Directory), layout, new DiagnosticsSnapshotWriter(), new EnvironmentInitializer(),
-                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data, Installation, Images);
+                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data, Installation, Images, new BindingUsageFinder(new BaseWidgetProperties()));
         }
         public void Dispose() { ViewModel.Dispose(); System.IO.Directory.Delete(Directory, true); }
     }
@@ -390,6 +390,22 @@ public sealed class AuthoringTests
         public BrushDefinition? FindBrush(string? name) => null;
         public ImageSource? GetSpriteImage(string? name) => null;
         public SpriteAssetResolution ResolveSpriteAsset(string? name) => new(name ?? "", SpriteAssetResolutionKind.Missing, null, null, null, null);
+    }
+    /// <summary>Stands in for the game's widget base class, which declares the types of these attributes.</summary>
+    private sealed class BaseWidget
+    {
+        public bool IsVisible { get; set; }
+        public bool IsHidden { get; set; }
+        public float SuggestedWidth { get; set; }
+        public Color Color { get; set; }
+        public string Text { get; set; } = "";
+    }
+    private sealed class BaseWidgetProperties : IBannerlordWidgetReflectionService
+    {
+        public Task WarmUpAsync(CancellationToken token = default) => Task.CompletedTask;
+        public bool TryGetRenderKind(string name, out BannerlordWidgetRenderKind kind) { kind = default; return false; }
+        public bool TryGetWidgetType(string name, out Type type) { type = null!; return false; }
+        public bool TryGetWidgetBaseType(out Type type) { type = typeof(BaseWidget); return true; }
     }
     private sealed class References(string directory) : IPrefabReferenceResolver
     {
