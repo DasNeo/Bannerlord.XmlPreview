@@ -17,6 +17,8 @@ to those inherited brushes. Game files were not edited.
   Resolution is cached with asset metadata and cleared by invalidation. Missing
   parents and inheritance cycles fail explicitly when the affected brush is used.
 - `BoolStateChangerWidget` chooses `TrueState` or `FalseState` before layout.
+  Bannerlord v1.5.7 renames it to `BoolStateChangerBrushWidget`; both names are
+  supported.
   `IncludeChildren` uses the expanded per-render tree, including scenario list
   instances. A declared target is a Required Connection; omission targets the
   changer itself, matching the installed game widget. These widgets no longer

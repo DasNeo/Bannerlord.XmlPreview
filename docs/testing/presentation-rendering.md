@@ -4,6 +4,7 @@ The Bannerlord adapter now preserves `RichTextWidget` inheritance instead of
 materializing rich-text subclasses as brush containers. `AutoHideTextWidget`,
 `AutoHideRichTextWidget` and `AutoHideZeroTextWidget` derive visibility from
 their text; empty-text widgets also update a declared `WidgetToHideIfEmpty`.
+The target is an Optional Connection, because the game ignores a missing one.
 Scrolling text widgets show their bound `ActualText` in a settled static state.
 Named target connections are validated before rendering.
 

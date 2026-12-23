@@ -153,7 +153,7 @@ jobs:
           Each ZIP has a matching SHA-256 checksum file.
           Both packages include Bannerlord.XmlPreview.VisualRegression.Cli.exe for automated PNG capture and UI iteration, plus docs/guides/create-ui-with-ai.md, sample scenarios, and the installable skills/bannerlord-ui agent skill.
           A local Bannerlord installation is required for game assets; no game assets are distributed.
-          Validated game scope: Bannerlord v1.4.7, with AgricultureEstate v1.4.7.3 coverage.
+          Validated game scope: Bannerlord v1.5.7 (Native and SandBox).
           See the included docs/fidelity/images.md for widget Fidelity Status and limitations.
           Structural validation passed; optional in-game screenshot comparison remains NotRun.
           "@

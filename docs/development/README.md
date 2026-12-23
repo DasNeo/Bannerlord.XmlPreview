@@ -61,14 +61,14 @@ After the GitHub release is created, the `nexus-target` job reads the mapping fr
 
 Build/test/start commands are in [Contributing](../../CONTRIBUTING.md). App controls and command-line arguments are in the [README](../../readme.md).
 
-Run automated authoring tests and the three installed image-family Structure Only comparisons:
+Run automated authoring tests and the six installed Structure Only comparisons (two image cases and four SandBox cases):
 
 ```powershell
 ./tools/run_installed_validation.ps1 `
   -BannerlordRoot 'C:\Program Files (x86)\Steam\steamapps\common\Mount & Blade II Bannerlord'
 ```
 
-This runs the solution tests, nine portable renderer cases, installed package assertions, and all three installed structural targets. The [image scenarios](../../test-data/visual-regression/m3-scenarios/README.md) explain explicit provider data, active asset module scope, Diagnostics and runtime-only limits. `-PublishFidelity` updates the local fidelity matrix only after validation passes.
+This runs the solution tests, nine portable renderer cases, installed package assertions, and all four installed structural targets. The [image scenarios](../../test-data/visual-regression/m3-scenarios/README.md) explain explicit provider data, active asset module scope, Diagnostics and runtime-only limits. `-PublishFidelity` updates the local fidelity matrix only after validation passes.
 
 `run_installed_validation.ps1` replaces the former M3 and M4 commands and writes
 evidence under `artifacts/installed-validation/` by default. Historical extraction

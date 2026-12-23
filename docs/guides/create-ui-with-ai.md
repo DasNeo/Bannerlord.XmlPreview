@@ -77,7 +77,7 @@ The remaining sections are the detailed reference for you and your agent. The fi
 
 **Both release packages include the rendering CLI alongside the desktop application.** Extract the whole ZIP and keep the files together. Run `Bannerlord.XmlPreview.VisualRegression.Cli.exe` for automatic PNG capture. The desktop application's `--prefab` and `--diagnostics-out` options can open a prefab and export Diagnostics, but do not export a preview PNG. Older releases may lack the rendering CLI; use a release that includes it or build from source as described below.
 
-The documented game validation covers Bannerlord v1.4.7. Other versions may produce different results.
+The documented game validation covers Bannerlord v1.5.7. Other versions may produce different results.
 
 ## 1. Give the agent a design brief
 

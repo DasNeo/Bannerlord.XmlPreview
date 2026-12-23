@@ -12,7 +12,7 @@ dotnet build ./Bannerlord.XmlPreview.sln --no-restore -m:1
 ./tools/run_installed_validation.ps1
 ```
 
-If Bannerlord is installed elsewhere, pass `-BannerlordRoot 'D:\path\to\Bannerlord'`. The installed checks require Native and AgricultureEstate assets. Expected: the solution tests and all three installed Structure Only comparisons pass; optional in-game Reference Package coverage may be skipped. The structural reports must show pixels `NotRun`. Retain `artifacts/installed-validation/` and the test output.
+If Bannerlord is installed elsewhere, pass `-BannerlordRoot 'D:\path\to\Bannerlord'`. The installed checks require Native, SandBox and AgricultureEstate assets. Expected: the solution tests and all six installed Structure Only comparisons pass; optional in-game Reference Package coverage may be skipped. The structural reports must show pixels `NotRun`. Retain `artifacts/installed-validation/` and the test output.
 
 For a focused portable M4 run without installed-asset acceptance:
 

@@ -16,7 +16,7 @@ Open either image at its original resolution. Text, values, and selections in th
 
 ## Download and install
 
-You need Windows x64 and a local Bannerlord installation for game assets. Game assets are not included. Validation currently covers Bannerlord v1.4.7, with AgricultureEstate v1.4.7.3 coverage; other versions may differ.
+You need Windows x64 and a local Bannerlord installation for game assets. Game assets are not included. Validation currently covers Bannerlord v1.5.7 (Native and SandBox); other versions may differ.
 
 Download a ZIP from [GitHub Releases](https://github.com/DasNeo/Bannerlord.XmlPreview/releases):
 
