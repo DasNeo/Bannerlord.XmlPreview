@@ -10,7 +10,7 @@ public static class ScenarioApplication
     public static PrefabDocument Apply(PrefabDocument document, PreviewScenario scenario)
     {
         ScenarioLoader.Validate(scenario);
-        if (StableWidgetId.CanonicalPrefab(scenario.PrefabIdentity) != StableWidgetId.CanonicalPrefab(document.PrefabIdentity ?? Path.GetFileName(document.SourcePath)))
+        if (!BelongsTo(scenario, document))
             throw new InvalidDataException("Scenario belongs to another prefab.");
         var nodes = Descendants(document.RootNode).ToArray();
         var paths = nodes.Select(node => node.Attributes.GetValueOrDefault(PrefabVisualTreeHelper.DebugWidgetPathAttributeName, node.Name)).ToHashSet(StringComparer.Ordinal);
@@ -22,6 +22,12 @@ public static class ScenarioApplication
             throw new InvalidDataException("Widget scope requires matching, nonoverlapping widgets.");
         return document with { RootNode = new WindowNode(new Dictionary<string, string>
         { [PrefabVisualTreeHelper.DebugWidgetPathAttributeName] = "Window" }, targets) };
+    }
+    public static bool BelongsTo(PreviewScenario scenario, PrefabDocument document)
+    {
+        var identity = StableWidgetId.CanonicalPrefab(scenario.PrefabIdentity);
+        return identity == StableWidgetId.CanonicalPrefab(document.PrefabIdentity ?? Path.GetFileName(document.SourcePath)) ||
+               document.FormerPrefabIdentity is { } former && identity == StableWidgetId.CanonicalPrefab(former);
     }
     public static RegressionRenderOptions Options(PreviewScenario scenario, CancellationToken token = default) =>
         new(scenario.PrefabIdentity, scenario.Bindings, scenario.WidgetStates, scenario.KeyBoundsSelectors)

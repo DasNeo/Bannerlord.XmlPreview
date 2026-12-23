@@ -11,6 +11,8 @@ public sealed record PrefabDocument(
     PrefabWidgetReferenceMap ReferenceMap)
 {
     public string? PrefabIdentity { get; init; }
+    /// <summary>Identity that scenarios saved by earlier versions may still use for this prefab.</summary>
+    public string? FormerPrefabIdentity { get; init; }
     public IReadOnlySet<string> Dependencies { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public IReadOnlyDictionary<string, SourceLocation> SourceMap { get; init; } = new Dictionary<string, SourceLocation>(StringComparer.Ordinal);
 }

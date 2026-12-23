@@ -25,12 +25,36 @@ public sealed class BannerlordPrefabReferenceResolver : IPrefabReferenceResolver
     {
         var source = Path.GetFullPath(sourcePrefabPath);
         var relative = Path.GetRelativePath(_appSettingsService.BannerlordInstallRoot, source);
-        if (relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative))
+        if (IsOutside(relative))
         {
-            var location = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source.ToLowerInvariant())))[..16];
-            relative = "external/" + location + "/" + Path.GetFileName(source);
+            // The same name as in the installation, so scenarios keep working once the module is installed or captured by the CLI.
+            if (FindModule(Modules, source) is { } module)
+                return global::Bannerlord.XmlPreview.Models.StableWidgetId.CanonicalPrefab(
+                    "Modules/" + module.Id + "/" + Path.GetRelativePath(module.Directory, source));
+            relative = ExternalIdentity(source);
         }
         return global::Bannerlord.XmlPreview.Models.StableWidgetId.CanonicalPrefab(relative);
+    }
+
+    public string? GetFormerPrefabIdentity(string sourcePrefabPath)
+    {
+        var source = Path.GetFullPath(sourcePrefabPath);
+        return IsOutside(Path.GetRelativePath(_appSettingsService.BannerlordInstallRoot, source)) && FindModule(Modules, source) is not null
+            ? global::Bannerlord.XmlPreview.Models.StableWidgetId.CanonicalPrefab(ExternalIdentity(source)) : null;
+    }
+
+    private IReadOnlyList<BannerlordModule> Modules => _installationIndex.GetSnapshot(Path.GetFullPath(_appSettingsService.BannerlordInstallRoot)).Modules;
+
+    private static bool IsOutside(string relative) =>
+        relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || Path.IsPathRooted(relative);
+
+    private static BannerlordModule? FindModule(IReadOnlyList<BannerlordModule> modules, string path) => modules.FirstOrDefault(module =>
+        path.StartsWith(Path.TrimEndingDirectorySeparator(Path.GetFullPath(module.Directory)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+
+    private static string ExternalIdentity(string source)
+    {
+        var location = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(source.ToLowerInvariant())))[..16];
+        return "external/" + location + "/" + Path.GetFileName(source);
     }
 
     public PrefabReferenceResolveResult Resolve(string sourcePrefabPath, string referenceName)
@@ -67,7 +91,7 @@ public sealed class BannerlordPrefabReferenceResolver : IPrefabReferenceResolver
             return CreateResult(referenceName, sameDirectoryMatches[0].FullPath, candidates, PrefabReferenceResolveKind.SameDirectory);
         }
 
-        var sourceModuleRoot = TryGetModuleRoot(sourcePrefabPath);
+        var sourceModuleRoot = TryGetModuleRoot(Modules, sourcePrefabPath);
         if (!string.IsNullOrWhiteSpace(sourceModuleRoot))
         {
             var sameModuleMatches = candidates
@@ -135,13 +159,15 @@ public sealed class BannerlordPrefabReferenceResolver : IPrefabReferenceResolver
                 return;
             }
 
-            _index = BuildIndex(_installationIndex.GetSnapshot(installRoot).PrefabFiles);
+            var installation = _installationIndex.GetSnapshot(installRoot);
+            _index = BuildIndex(installation.PrefabFiles, installation.Modules);
             _indexedInstallRoot = installRoot;
         }
     }
 
     private static Dictionary<string, List<PrefabReferenceCandidate>> BuildIndex(
-        IEnumerable<string> prefabFiles)
+        IEnumerable<string> prefabFiles,
+        IReadOnlyList<BannerlordModule> modules)
     {
         var index = new Dictionary<string, List<PrefabReferenceCandidate>>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in prefabFiles)
@@ -156,7 +182,7 @@ public sealed class BannerlordPrefabReferenceResolver : IPrefabReferenceResolver
             var candidate = new PrefabReferenceCandidate(
                 normalizedPath,
                 Path.GetDirectoryName(normalizedPath) ?? string.Empty,
-                TryGetModuleRoot(normalizedPath) ?? string.Empty);
+                TryGetModuleRoot(modules, normalizedPath) ?? string.Empty);
 
             if (!index.TryGetValue(referenceName, out var candidates))
             {
@@ -170,9 +196,10 @@ public sealed class BannerlordPrefabReferenceResolver : IPrefabReferenceResolver
         return index;
     }
 
-    private static string? TryGetModuleRoot(string path)
+    private static string? TryGetModuleRoot(IReadOnlyList<BannerlordModule> modules, string path)
     {
         var normalizedPath = Path.GetFullPath(path);
+        if (FindModule(modules, normalizedPath) is { } module) return module.Directory;
         var pathParts = normalizedPath.Split(
             [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
             StringSplitOptions.RemoveEmptyEntries);

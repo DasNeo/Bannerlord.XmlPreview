@@ -90,6 +90,79 @@ public sealed class ModuleOverlayTests : IDisposable
         Assert.Equal("v1.0.0", result.ModuleVersion);
     }
 
+    private sealed class Settings(string root) : Interfaces.IAppSettingsService
+    {
+        public string BannerlordInstallRoot => root;
+        public bool TrySetBannerlordInstallRoot(string path, out string normalized, out string error) { normalized = path; error = ""; return false; }
+    }
+
+    [Fact]
+    public void SelectingAPrefabLayersTheModuleThatContainsIt()
+    {
+        var index = new BannerlordInstallationIndex();
+        var installed = Path.Combine(Install, "Modules", "Ledger", "GUI", "Prefabs", "Screen.xml");
+        var developed = Path.Combine(Overlay, "GUI", "Prefabs", "Screen.xml");
+        Assert.False(index.SelectModuleFor(Install, installed));
+        Assert.True(index.SelectModuleFor(Install, developed));
+        Assert.False(index.SelectModuleFor(Install, developed));
+        var snapshot = index.GetSnapshot(Install);
+        Assert.Equal(Path.GetFullPath(Overlay), Assert.Single(snapshot.Modules).Directory);
+        Assert.Contains("replaces", Assert.Single(snapshot.OverlayNotes));
+        index.Invalidate();
+        Assert.Equal(Path.GetFullPath(Overlay), Assert.Single(index.GetSnapshot(Install).Modules).Directory);
+        Assert.True(index.SelectModuleFor(Install, Path.Combine(_root, "scratch", "Screen.xml")));
+        Assert.Equal(Path.Combine(Install, "Modules", "Ledger"), Assert.Single(index.GetSnapshot(Install).Modules).Directory);
+        Assert.Empty(index.GetSnapshot(Install).OverlayNotes);
+    }
+
+    [Fact]
+    public void ACopyOfAShippedModuleIsNotLayered()
+    {
+        var copy = Path.Combine(_root, "copy");
+        WriteModule(copy, "v1", "Copy");
+        File.WriteAllText(Path.Combine(copy, "SubModule.xml"), "<Module><Id value=\"Native\"/></Module>");
+        Assert.False(new BannerlordInstallationIndex().SelectModuleFor(Install, Path.Combine(copy, "GUI", "Prefabs", "Screen.xml")));
+    }
+
+    [Fact]
+    public void APrefabInALayeredModuleIsNamedAsIfInstalledAndKeepsItsFormerScenarios()
+    {
+        var index = new BannerlordInstallationIndex();
+        var resolver = new Adapters.Bannerlord.BannerlordPrefabReferenceResolver(new Settings(Install), index);
+        var prefab = Path.Combine(Overlay, "GUI", "Prefabs", "Screen.xml");
+        var former = resolver.GetPrefabIdentity(prefab);
+        Assert.StartsWith("external/", former);
+        Assert.Null(resolver.GetFormerPrefabIdentity(prefab));
+
+        index.SelectModuleFor(Install, prefab);
+        resolver.Invalidate();
+        Assert.Equal(Identity, resolver.GetPrefabIdentity(prefab));
+        Assert.Equal(former, resolver.GetFormerPrefabIdentity(prefab));
+
+        var document = new Models.PrefabDocument(prefab, new Models.Nodes.WindowNode(new Dictionary<string, string>(), []), new Dictionary<string, string>(),
+            new HashSet<string>(), Models.PrefabWidgetPropertyMap.Empty, Models.PrefabWidgetReferenceMap.Empty)
+            { PrefabIdentity = resolver.GetPrefabIdentity(prefab), FormerPrefabIdentity = resolver.GetFormerPrefabIdentity(prefab) };
+        Assert.Same(document, ScenarioApplication.Apply(document, Scenario()));
+        Assert.Same(document, ScenarioApplication.Apply(document, Scenario() with { PrefabIdentity = former }));
+        Assert.Throws<InvalidDataException>(() => ScenarioApplication.Apply(document, Scenario() with { PrefabIdentity = "external/0000000000000000/screen.xml" }));
+    }
+
+    [Fact]
+    public void IncludesPreferTheLayeredModuleOverAnInstalledPrefabWithTheSameName()
+    {
+        WriteModule(Path.Combine(Install, "Modules", "Other"), "v1", "Other");
+        File.WriteAllText(Path.Combine(Install, "Modules", "Other", "SubModule.xml"), "<Module><Id value=\"Other\"/></Module>");
+        var include = Path.Combine(Overlay, "GUI", "Prefabs", "Screen.xml");
+        var prefab = Path.Combine(Overlay, "GUI", "Prefabs", "Nested", "Deeper", "Main.xml");
+        Directory.CreateDirectory(Path.GetDirectoryName(prefab)!);
+        File.WriteAllText(prefab, Prefab("Main"));
+        var index = new BannerlordInstallationIndex();
+        index.SelectModuleFor(Install, prefab);
+        var result = new Adapters.Bannerlord.BannerlordPrefabReferenceResolver(new Settings(Install), index).Resolve(prefab, "Screen");
+        Assert.Equal(Path.GetFullPath(include), result.ResolvedPath);
+        Assert.Equal(Core.Abstractions.PrefabReferenceResolveKind.SameModule, result.Kind);
+    }
+
     [Fact]
     public void CaptureHelpListsModuleAndPrefab()
     {

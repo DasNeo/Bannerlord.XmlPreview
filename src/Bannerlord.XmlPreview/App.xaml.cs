@@ -156,6 +156,9 @@ public partial class App : Application
             var prefabLoader = _serviceProvider.GetRequiredService<IPrefabLoader>();
             var prefabRenderer = _serviceProvider.GetRequiredService<IPrefabRenderer>();
             var loadStopwatch = Stopwatch.StartNew();
+            var installation = _serviceProvider.GetRequiredService<IBannerlordInstallationIndex>();
+            installation.SelectModuleFor(appSettingsService.BannerlordInstallRoot, startupOptions.PrefabPath);
+            foreach (var note in installation.GetSnapshot(appSettingsService.BannerlordInstallRoot).OverlayNotes) diagnostics.Add(note);
             var document = prefabLoader.Load(startupOptions.PrefabPath, diagnostics);
             loadStopwatch.Stop();
             diagnosticsSnapshotWriter.Write(

@@ -44,6 +44,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly Bannerlord.XmlPreview.Preview.Bannerlord.PreviewBindingStore _bindings;
     private readonly IAssetCatalog _assets;
     private readonly IPreviewDataSourceProvider _previewData;
+    private readonly IBannerlordInstallationIndex _installation;
     private PreviewScenario? _activeScenario;
     private PreviewScenario? _requestedScenario;
     private string? _selectedScenarioId;
@@ -85,7 +86,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         ISourceNavigator navigator,
         Bannerlord.XmlPreview.Preview.Bannerlord.PreviewBindingStore bindings,
         IAssetCatalog assets,
-        IPreviewDataSourceProvider previewData)
+        IPreviewDataSourceProvider previewData,
+        IBannerlordInstallationIndex installation)
     {
         _prefabLoader = prefabLoader;
         _prefabRenderer = prefabRenderer;
@@ -97,6 +99,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
         _environmentInitializer = environmentInitializer;
         _scenarios = scenarios; _navigator = navigator; _bindings = bindings; _assets = assets;
         _previewData = previewData;
+        _installation = installation;
         _loadCoordinator = new LatestLoadCoordinator<LoadRequest, LoadedPrefab>(
             LoadPrefabDocumentAsync,
             PublishLoadedPrefab,
@@ -430,6 +433,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
 
         IsPreviewStale = PreviewContent is not null;
         StatusText = $"Loading {Path.GetFileName(path)}..." + (IsPreviewStale ? " Last Good Preview is stale." : "");
+        SelectModuleFor(path);
         var generation = ++_reloadGeneration;
         var request = new LoadRequest(path, _requestedScenario, _readScenarioFromDisk, ScenarioDirty);
         _readScenarioFromDisk = false;
@@ -440,6 +444,14 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
             Debug.WriteLine($"Reload generation {generation} cancelled by {_reloadGeneration}.");
         }
         _reloadCommand.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>Makes the prefab's own module available when it lies outside the installation.</summary>
+    private void SelectModuleFor(string path)
+    {
+        if (!_installation.SelectModuleFor(_appSettingsService.BannerlordInstallRoot, path)) return;
+        _assets.Invalidate();
+        _prefabLoader.Invalidate();
     }
 
     private Task<LoadedPrefab> LoadPrefabDocumentAsync(LoadRequest request, CancellationToken cancellationToken)
@@ -453,6 +465,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
                 PrefabDocument? document = null;
                 try
                 {
+                    foreach (var note in _installation.GetSnapshot(_appSettingsService.BannerlordInstallRoot).OverlayNotes) diagnostics.Add(note);
                     document = _prefabLoader.Load(request.Path, diagnostics, cancellationToken);
                     var scenario = request.Scenario;
                     if (request.ReadScenarioFromDisk && scenario is not null)
@@ -506,6 +519,8 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     {
         _currentDiagnostics = exception is PreviewLoadException failure ? failure.Diagnostics : new PreviewDiagnostics();
         _currentDiagnostics.MarkFailed($"Load failed: {exception.Message}");
+        // The Last Good Preview still resolves assets when hidden parts of it are shown.
+        if (_currentPrefabPath is not null) SelectModuleFor(_currentPrefabPath);
         IsPreviewStale = PreviewContent is not null;
         DiagnosticsText = $"{AuthoringDiagnosticText(_currentDiagnostics)}{Environment.NewLine}Stale reason: {exception.Message}{Environment.NewLine}{exception}";
         FilePath = request.Path;
@@ -597,7 +612,7 @@ public sealed class MainWindowViewModel : ViewModelBase, IDisposable
     private void SelectScenario(PreviewScenario? scenario)
     {
         if (_currentDocument is null) throw new InvalidOperationException("Open a prefab before selecting a scenario.");
-        if (scenario is not null && StableWidgetId.CanonicalPrefab(scenario.PrefabIdentity) != StableWidgetId.CanonicalPrefab(_currentDocument.PrefabIdentity ?? Path.GetFileName(_currentDocument.SourcePath)))
+        if (scenario is not null && !ScenarioApplication.BelongsTo(scenario, _currentDocument))
             throw new InvalidDataException("Scenario belongs to another prefab.");
         _requestedScenario = scenario;
         RefreshScenarios();

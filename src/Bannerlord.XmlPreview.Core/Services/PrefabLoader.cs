@@ -156,6 +156,7 @@ public sealed class PrefabLoader : IPrefabLoader
         return new PrefabDocument(fullPath, rootNode, constants, bindingKeys, propertyMap, referenceMap)
         {
             PrefabIdentity = _prefabReferenceResolver.GetPrefabIdentity(fullPath),
+            FormerPrefabIdentity = _prefabReferenceResolver.GetFormerPrefabIdentity(fullPath),
             Dependencies = _dependencies.ToHashSet(StringComparer.OrdinalIgnoreCase),
             SourceMap = new Dictionary<string, SourceLocation>(_sourceMap, StringComparer.Ordinal)
         };
