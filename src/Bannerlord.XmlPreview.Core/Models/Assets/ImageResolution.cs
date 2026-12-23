@@ -6,7 +6,11 @@ public enum ImageResolutionStatus { Resolved, Missing, RuntimeOnly, Invalid }
 public enum ImageFailureKind { None, InvalidMetadata, UnsupportedFormat, AbsentPixelData, CorruptPayload, InvalidCrop, InvalidIdentity }
 public sealed record ImageDiagnostic(string Code, string Message);
 public sealed record ImageRequest(string Identity, string? Provider = null, string? AdditionalArgs = null,
-    string? ScenarioSprite = null);
+    string? ScenarioSprite = null)
+{
+    /// <summary>Provider of a loose image file. The identity is its path relative to the module that owns the prefab.</summary>
+    public const string ModuleFile = "Module.File";
+}
 public sealed record ImageResolution(ImageRequest Request, ImageResolutionStatus Status, BitmapSource? Image,
     string? Module = null, string? SourcePath = null, string? Texture = null, string? Format = null,
     SpritePartDefinition? Crop = null, string? Reason = null, IReadOnlyList<string>? Attempts = null)

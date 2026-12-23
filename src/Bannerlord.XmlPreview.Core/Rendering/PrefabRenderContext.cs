@@ -1801,6 +1801,7 @@ public sealed partial class PrefabRenderContext
         if (_graphBlueprints.TryGetValue(id, out var blueprint))
         {
             if (blueprint.Kind == ElementKind.Container) return new WidgetNode(node.Name, node.Attributes, node.Children).Render(this, parentSize);
+            if (blueprint.Kind == ElementKind.Placeholder && blueprint.Image is { } file) return RenderImageOrPlaceholder(node, parentSize, file);
             if (blueprint.Kind == ElementKind.Placeholder) return new FallbackNode(node.Name, node.Attributes, node.Children).Render(this, parentSize);
             if (blueprint.Kind == ElementKind.Image && blueprint.Image is { } image) return RenderImage(node, parentSize, image);
             if (blueprint.Kind is ElementKind.Text or ElementKind.KeyGlyph)

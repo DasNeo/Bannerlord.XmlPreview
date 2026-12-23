@@ -11,6 +11,19 @@ namespace Bannerlord.XmlPreview.Rendering;
 
 public sealed partial class PrefabRenderContext
 {
+    /// <summary>Draws the image in place of the placeholder, or keeps the placeholder and says why the image is unavailable.</summary>
+    private RenderedPrefabNode RenderImageOrPlaceholder(PrefabNode node, Size parentSize, ImageBlueprint blueprint)
+    {
+        var resolution = _assetCatalog.ResolveImage(blueprint.Request);
+        if (resolution.Status == ImageResolutionStatus.Resolved && resolution.Image is not null) return RenderImage(node, parentSize, blueprint);
+        var rendered = new FallbackNode(node.Name, node.Attributes, node.Children).Render(this, parentSize);
+        PreviewElementDebugProperties.SetImageResolution(rendered.Element, resolution);
+        var message = $"{TryGetWidgetPath(node.Attributes)}: image.{resolution.Status.ToString().ToLowerInvariant()} source: '{blueprint.Request.Identity}': {resolution.Reason}";
+        _diagnostics.Add(message);
+        _diagnostics.MarkTruncated(message);
+        return rendered;
+    }
+
     private RenderedPrefabNode RenderImage(PrefabNode node, Size parentSize, ImageBlueprint blueprint)
     {
         var dynamicImage = !string.IsNullOrEmpty(blueprint.Request.Provider) || blueprint.Masked || blueprint.HideWhenNull || blueprint.Request.ScenarioSprite is not null;
@@ -67,7 +80,8 @@ public sealed partial class PrefabRenderContext
             ApplySpriteExtensions(spriteVisual, node.Attributes);
             grid.Children.Insert(0, spriteVisual);
         }
-        if (dynamicImage && resolution.Status == ImageResolutionStatus.Resolved && resolution.Image is not null &&
+        // A loose image fills the bounds its widget already has.
+        if (dynamicImage && request.Provider != ImageRequest.ModuleFile && resolution.Status == ImageResolutionStatus.Resolved && resolution.Image is not null &&
             (UsesCoverChildren(node.Attributes, "WidthSizePolicy") || UsesCoverChildren(node.Attributes, "HeightSizePolicy")))
         {
             // Provider images arrive after container layout; include their intrinsic dimensions in content sizing.

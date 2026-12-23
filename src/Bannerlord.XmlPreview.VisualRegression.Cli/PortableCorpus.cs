@@ -93,7 +93,7 @@ internal sealed class RecordingAssets(IAssetCatalog source) : IAssetCatalog
     public ImageResolution ResolveImage(ImageRequest request)
     {
         var result = source.ResolveImage(request);
-        if (result.Status == ImageResolutionStatus.Resolved) _ = FindSprite(request.ScenarioSprite ?? request.Identity);
+        if (result.Status == ImageResolutionStatus.Resolved && request.Provider != ImageRequest.ModuleFile) _ = FindSprite(request.ScenarioSprite ?? request.Identity);
         return result;
     }
     public SortedDictionary<string, SpriteDefinition?> Sprites { get; private init; } = new(StringComparer.Ordinal);

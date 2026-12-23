@@ -89,7 +89,7 @@ Both release packages include `Bannerlord.XmlPreview.VisualRegression.Cli.exe` f
 
 The preview helps investigate prefabs, but a successful structural check does not establish pixel-perfect agreement with the game. Check the [image fidelity matrix](docs/fidelity/images.md) for verified behavior and known limitations.
 
-- Mod-specific Code Widgets based on a standard type such as `ScrollablePanel` render as that type, without their custom behavior. Others appear as labeled placeholders. The app reads their base type from the mod's DLL but does not execute its code.
+- Mod-specific Code Widgets based on a standard type such as `ScrollablePanel` render as that type, without their custom behavior. Others show the loose PNG or JPG they name, or a labeled placeholder. The app reads their base type from the mod's DLL but does not execute its code.
 - Images that require live game state need explicit scenario data. Unavailable runtime content remains visibly `Partial`.
 - Missing assets or references appear in Diagnostics. Confirm the installation path and relevant module assets when a preview is incomplete.
 
