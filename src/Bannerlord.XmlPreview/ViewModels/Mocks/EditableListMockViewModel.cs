@@ -10,6 +10,7 @@ public sealed class EditableListMockViewModel : ViewModelBase
     private readonly Action<EditableListMockViewModel> _changed;
     private readonly Func<string, string> _defaultValue;
     private readonly IReadOnlyList<string> _fieldKeys;
+    private readonly Func<string, IReadOnlyList<string>> _imageFiles;
 
     public EditableListMockViewModel(
         string targetKey,
@@ -19,6 +20,7 @@ public sealed class EditableListMockViewModel : ViewModelBase
         IReadOnlyList<string> fieldKeys,
         IReadOnlyList<IReadOnlyDictionary<string, string>> items,
         Func<string, string> defaultValue,
+        Func<string, IReadOnlyList<string>> imageFiles,
         Action<EditableListMockViewModel> changed)
     {
         TargetKey = targetKey;
@@ -27,6 +29,7 @@ public sealed class EditableListMockViewModel : ViewModelBase
         TargetNode = targetNode;
         _fieldKeys = fieldKeys;
         _defaultValue = defaultValue;
+        _imageFiles = imageFiles;
         _changed = changed;
         AddItemCommand = new RelayCommand(AddItem);
 
@@ -75,6 +78,7 @@ public sealed class EditableListMockViewModel : ViewModelBase
             Items.Count + 1,
             keys,
             values,
+            _imageFiles,
             OnItemChanged,
             RemoveItem);
     }

@@ -11,6 +11,7 @@ public sealed class EditableListMockItemViewModel : ViewModelBase
         int number,
         IReadOnlyList<string> keys,
         IReadOnlyDictionary<string, string> values,
+        Func<string, IReadOnlyList<string>> imageFiles,
         Action changed,
         Action<EditableListMockItemViewModel> remove)
     {
@@ -19,6 +20,7 @@ public sealed class EditableListMockItemViewModel : ViewModelBase
             .Select(key => new EditableListMockFieldViewModel(
                 key,
                 values.TryGetValue(key, out var value) ? value : string.Empty,
+                imageFiles(key),
                 changed))
             .ToArray();
         RemoveCommand = new RelayCommand(() => remove(this));

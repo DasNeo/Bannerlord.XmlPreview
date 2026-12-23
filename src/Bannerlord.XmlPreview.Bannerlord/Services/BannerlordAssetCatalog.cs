@@ -129,14 +129,28 @@ public sealed class BannerlordAssetCatalog : IAssetCatalog
         return new(name ?? "", result.Status == ImageResolutionStatus.Resolved ? SpriteAssetResolutionKind.ExactName : SpriteAssetResolutionKind.Missing,
             sprite?.Name ?? name, result.SourcePath, sprite, result.Reason) { ImageResolution = result };
     }
+    private (string Id, BannerlordModule? Module) OwningModule()
+    {
+        var installation = index.GetSnapshot(settings.BannerlordInstallRoot);
+        var owner = assetModule ?? ModuleAssetOrder.Owner(installation.Modules, prefab);
+        return (owner, installation.Modules.FirstOrDefault(m => m.Id.Equals(owner, StringComparison.OrdinalIgnoreCase)));
+    }
+    public IReadOnlyList<string> ListModuleImages()
+    {
+        if (OwningModule().Module is not { } module || !Directory.Exists(module.Directory)) return [];
+        // Default options skip hidden and inaccessible entries. Links are skipped because they may leave the module.
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint };
+        return Directory.EnumerateFiles(module.Directory, "*", options)
+            .Where(file => Path.GetExtension(file).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg")
+            .Select(file => Path.GetRelativePath(module.Directory, file).Replace(Path.DirectorySeparatorChar, '/'))
+            .Order(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
     /// <summary>Reads a loose PNG or JPG below the directory of the module that owns the prefab.</summary>
     private ImageResolution ResolveModuleFile(ImageRequest request)
     {
         ImageResolution Fail(ImageResolutionStatus status, ImageFailureKind failure, string reason) =>
             new(request, status, null, Reason: reason) { Failure = failure };
-        var installation = index.GetSnapshot(settings.BannerlordInstallRoot);
-        var owner = assetModule ?? ModuleAssetOrder.Owner(installation.Modules, prefab);
-        var module = installation.Modules.FirstOrDefault(m => m.Id.Equals(owner, StringComparison.OrdinalIgnoreCase));
+        var (owner, module) = OwningModule();
         if (module is null) return Fail(ImageResolutionStatus.Missing, ImageFailureKind.None, $"Module '{owner}' is not installed.");
         var name = Normalize(request.Identity);
         try

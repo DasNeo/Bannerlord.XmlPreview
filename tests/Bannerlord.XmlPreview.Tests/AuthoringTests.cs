@@ -209,6 +209,69 @@ public sealed class AuthoringTests
         return result.Task;
     }
     [Fact]
+    public async Task PickingAnImageAppliesAtOnceAndIsSavedWithTheScenario() => await Sta(async () =>
+    {
+        using var fixture = new Fixture();
+        fixture.Images.Choices = new(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Label" }, ["GUI/a.png", "GUI/b.jpg"]);
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, fixture.RootPrefab);
+        fixture.ViewModel.ScenarioName = "picked";
+        fixture.ViewModel.CreateScenarioCommand.Execute(null);
+        await WaitUntil(() => fixture.ViewModel.SelectedScenarioId == "picked");
+        var label = Assert.Single(fixture.ViewModel.MockEditor.Bindings);
+        Assert.True(label.CanPickImage);
+        Assert.Null(label.PickedImage);
+
+        var loads = fixture.Loader.Count;
+        label.PickedImage = "GUI/b.jpg";
+        await WaitUntil(() => fixture.Loader.Count == loads + 1 && !fixture.ViewModel.IsPreviewStale);
+        fixture.ViewModel.SaveScenarioCommand.Execute(null);
+        Assert.Equal("GUI/b.jpg", fixture.Repository.Load("picked").Bindings["Label"]);
+        Assert.Equal("GUI/b.jpg", Assert.Single(fixture.ViewModel.MockEditor.Bindings).PickedImage);
+    });
+
+    [Fact]
+    public async Task ListEntriesAreRenderedWithoutAScenario() => await Sta(async () =>
+    {
+        using var fixture = new Fixture();
+        File.WriteAllText(fixture.RootPrefab, "<Prefab><Window><ListPanel DataSource=\"{Rows}\"><ItemTemplate><TextWidget Text=\"@Row\"/></ItemTemplate></ListPanel></Window></Prefab>");
+        await fixture.ViewModel.ApplyStartupOptionsAsync(null, fixture.RootPrefab);
+        string Trace() => string.Join("|", Texts(fixture.ViewModel.PreviewContent!));
+        async Task Edit(Action edit)
+        {
+            var loads = fixture.Loader.Count;
+            edit();
+            await WaitUntil(() => fixture.Loader.Count == loads + 1 && !fixture.ViewModel.IsPreviewStale);
+        }
+        Assert.Equal("Row", Trace());
+        // An untouched list follows the shared binding.
+        await Edit(() => fixture.ViewModel.MockEditor.Bindings.Single(b => b.Key == "Row").Value = "shared");
+        Assert.Equal("shared", Trace());
+        await Edit(() => Assert.Single(fixture.ViewModel.MockEditor.Mocks).Items[0].Fields.Single(f => f.Key == "Row").Value = "edited");
+        Assert.Equal("edited", Trace());
+        await Edit(() => fixture.ViewModel.ReloadCommand.Execute(null));
+        Assert.Equal("edited", Trace());
+    });
+
+    private static IEnumerable<string> Texts(DependencyObject parent)
+    {
+        if (parent is System.Windows.Controls.TextBlock { Text.Length: > 0 } text) yield return text.Text;
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+            foreach (var value in Texts(child)) yield return value;
+    }
+
+    [Fact]
+    public void ClearingTheSelectionKeepsATypedValue()
+    {
+        var changes = 0;
+        var binding = new EditableBindingViewModel("Path", "gui\\A.png", ["GUI/a.png"], _ => changes++);
+        Assert.Equal("GUI/a.png", binding.PickedImage);
+        binding.Value = "typed.png";
+        binding.PickedImage = null;
+        Assert.Equal(("typed.png", 1), (binding.Value, changes));
+        Assert.False(new EditableBindingViewModel("Text", "x", [], _ => { }).CanPickImage);
+    }
+
+    [Fact]
     public async Task OpeningAPrefabLoadsItsModuleFromOutsideTheInstallation() => await Sta(async () =>
     {
         using var fixture = new Fixture();
@@ -256,6 +319,7 @@ public sealed class AuthoringTests
         public TestWatcher Watcher { get; } = new();
         public Navigator Navigator { get; } = new();
         public PreviewBindingStore Bindings { get; } = new();
+        public TestImages Images { get; } = new();
         public BannerlordInstallationIndex Installation { get; } = new();
         public TestAssets Assets { get; }
         public CountingLoader Loader { get; }
@@ -277,9 +341,14 @@ public sealed class AuthoringTests
             Repository = new ScenarioRepository(Path.Combine(Directory, "scenarios"));
             var editor = new MockEditorViewModel(new TemplateMockService(data, Bindings), Bindings);
             ViewModel = new(Loader, renderer, new Dialog(), Watcher, new Settings(Directory), layout, new DiagnosticsSnapshotWriter(), new EnvironmentInitializer(),
-                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data, Installation);
+                editor, new PreviewInspectorViewModel(new PreviewTreeBuilder()), Repository, Navigator, Bindings, Assets, data, Installation, Images);
         }
         public void Dispose() { ViewModel.Dispose(); System.IO.Directory.Delete(Directory, true); }
+    }
+    private sealed class TestImages : IImageBindingFinder
+    {
+        public ImageBindingChoices Choices { get; set; } = ImageBindingChoices.None;
+        public ImageBindingChoices Find(PrefabDocument document, string? assetModule = null) => Choices;
     }
     private sealed class CountingLoader(IPrefabLoader loader) : IPrefabLoader
     {
@@ -335,7 +404,8 @@ public sealed class AuthoringTests
     private sealed class Factory : IWidgetNodeFactory
     {
         public PrefabNode CreateNode(string name, IReadOnlyDictionary<string, string> attributes, IReadOnlyList<PrefabNode> children) => name switch
-        { "Window" => new WindowNode(attributes, children), "TextWidget" => new TextWidgetNode(attributes, children), _ => new WidgetNode(name, attributes, children) };
+        { "Window" => new WindowNode(attributes, children), "TextWidget" => new TextWidgetNode(attributes, children),
+          "ListPanel" => new ListPanelNode(attributes, children), "ItemTemplate" => new ItemTemplateNode(attributes, children), _ => new WidgetNode(name, attributes, children) };
     }
     private sealed class Layout : IRootLayoutHints
     {
