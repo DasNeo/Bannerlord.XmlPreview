@@ -13,7 +13,7 @@ The Gauntlet widget tree after includes and templates have been expanded, togeth
 _Avoid_: WPF tree, XML structure
 
 **Code Widget**:
-A mod-specific widget whose behavior requires custom executable code and is not defined by the standard Gauntlet description alone. The preview represents it with an explicitly labeled placeholder.
+A mod-specific widget whose behavior requires custom executable code and is not defined by the standard Gauntlet description alone. The preview renders it as its nearest standard base type when that is meaningful alone, and otherwise as an explicitly labeled placeholder. Both are `Partial`.
 _Avoid_: Unknown widget, unsupported widget
 
 **Preview Scenario**:
@@ -33,7 +33,7 @@ The layout bounds that a visual test treats as authoritative for named widgets a
 _Avoid_: All WPF bounds, arbitrary bounds
 
 **Partial**:
-A test result for recognized content that the preview controls and visibly replaces but does not render faithfully. A Code Widget with a labeled placeholder has this status.
+A test result for recognized content that the preview controls but does not render faithfully, and visibly replaces or reports in a Diagnostic. Every Code Widget has this status, whether it is rendered as its standard base type or as a labeled placeholder.
 _Avoid_: Passed, Failed, partially passed
 
 **Visual Regression**:

@@ -6,7 +6,7 @@ Priorities, in order:
 2. Analysis and Diagnostics.
 3. Authoring support.
 
-When these conflict, the earlier goal wins. Core stays generic; Bannerlord-specific behavior belongs in the adapter. Mods supply XML and data assets, but executable mod widgets are represented by labeled placeholders. See the [architecture decisions](adr/).
+When these conflict, the earlier goal wins. Core stays generic; Bannerlord-specific behavior belongs in the adapter. Mods supply XML and data assets, but executable mod widgets are rendered as their standard base type or as labeled placeholders. See the [architecture decisions](adr/).
 
 ## Current baseline
 

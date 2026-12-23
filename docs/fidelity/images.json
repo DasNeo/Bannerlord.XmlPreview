@@ -45,9 +45,9 @@
                      },
                      {
                          "Family":  "Code Widget",
-                         "Status":  "Placeholder",
-                         "Scope":  "Labeled placeholder and Partial",
-                         "Limit":  "Mod executable code is never loaded."
+                         "Status":  "Partial",
+                         "Scope":  "Standard base type from assembly metadata, otherwise a labeled placeholder; always Partial",
+                         "Limit":  "Mod executable code is never loaded; custom behavior is missing."
                      }
                  ]
 }

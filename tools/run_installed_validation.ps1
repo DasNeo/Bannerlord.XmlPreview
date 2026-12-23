@@ -39,7 +39,7 @@ try {
         [ordered]@{Family='ImageIdentifierWidget';Status='Verified';Scope='Explicit Preview.Sprite or scenario image data, provider identity/arguments, null and HideWhenNull';Limit='Other runtime providers remain visible Partial until deterministic data is supplied.'},
         [ordered]@{Family='MaskedTextureWidget';Status='Verified';Scope='Native five-mask fixture; alpha and single-channel masks, dimensions, tint and missing-input checks';Limit='Static WPF compositing; runtime provider limitations still apply.'},
         [ordered]@{Family='BannerTableauWidget';Status='Placeholder';Scope='Explicit runtime-only placeholder and Partial';Limit='Runtime tableau rendering is deferred.'},
-        [ordered]@{Family='Code Widget';Status='Placeholder';Scope='Labeled placeholder and Partial';Limit='Mod executable code is never loaded.'}
+        [ordered]@{Family='Code Widget';Status='Partial';Scope='Standard base type from assembly metadata, otherwise a labeled placeholder; always Partial';Limit='Mod executable code is never loaded; custom behavior is missing.'}
     )
     [ordered]@{SchemaVersion=1;Validation='All solution tests and six installed structural comparisons passed';Screens=$reports;Families=$rows} |
         ConvertTo-Json -Depth 10 | Set-Content (Join-Path $OutputRoot 'fidelity.json') -Encoding utf8
