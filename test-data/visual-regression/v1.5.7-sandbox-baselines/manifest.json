@@ -1,0 +1,66 @@
+{
+  "SchemaVersion": 1,
+  "GameVersion": "v1.5.7",
+  "ModuleVersion": "v1.5.7",
+  "CaptureProfile": {
+    "Id": "sandbox-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "GlobalPixelTolerance": null,
+  "Cases": {
+    "sandbox-army-screen": {
+      "PrefabIdentity": "modules/sandbox/gui/prefabs/gatherarmy/armymanagement.xml",
+      "ScenarioSha256": "3e780555a520956e666b0c3144712d8f7397612a9b4c129e616c134c26dde267",
+      "Scene": "SandBox gatherarmy-armymanagement preview",
+      "DataState": "Explicit illustrative values and keyed list items; no live game state",
+      "StructureFile": "sandbox-army-screen.structure.json",
+      "StructureSha256": "a6eb7d54587a7e2262dd1c2fd8d9ac01245dcaf483860b27f970af7481da7d8b",
+      "LayoutFile": "sandbox-army-screen.layout.json",
+      "LayoutSha256": "a8252bfafd9286b916f0a28889e3241c1103f4af5d8216fe43b21f62f3006dfd",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "sandbox-kingdom-policies": {
+      "PrefabIdentity": "modules/sandbox/gui/prefabs/kingdommanagement/policies/policiespanel.xml",
+      "ScenarioSha256": "8da7ebe2289b387f2473cb49259ee15c74e83590826db59f6d6249d2bad7fd06",
+      "Scene": "SandBox kingdommanagement-policies-policiespanel preview",
+      "DataState": "Explicit illustrative values and keyed list items; no live game state",
+      "StructureFile": "sandbox-kingdom-policies.structure.json",
+      "StructureSha256": "8f3c49f15564882f28a094414f5640638686f7857154676bda3b8651fab778a5",
+      "LayoutFile": "sandbox-kingdom-policies.layout.json",
+      "LayoutSha256": "1eaf23000e2c918ec00690952e34c23afca5bb39963f5543dc35edd38dcbf2f2",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "sandbox-mission-quest-bar": {
+      "PrefabIdentity": "modules/sandbox/gui/prefabs/mission/missionquestbar.xml",
+      "ScenarioSha256": "41c9d47f93d2a2503fbb54c34e4305a9804eca921b81f2214bfe24e0d565b85b",
+      "Scene": "SandBox mission-missionquestbar preview",
+      "DataState": "Explicit illustrative values and keyed list items; no live game state",
+      "StructureFile": "sandbox-mission-quest-bar.structure.json",
+      "StructureSha256": "e4f90373a9088c4fb0f554b98bb320a9bb102b0053b95c0c2d3cb32063fb3976",
+      "LayoutFile": "sandbox-mission-quest-bar.layout.json",
+      "LayoutSha256": "7ad3506c45d49ef9c3633bf874656ff11e1d91f7473ca4a61fc8c91ee79e65a6",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    },
+    "sandbox-quests": {
+      "PrefabIdentity": "modules/sandbox/gui/prefabs/questsscreen/questsscreen.xml",
+      "ScenarioSha256": "2489c16c275c345418918aa2d8786e1da780a4c3622c5515394886f17b8fc497",
+      "Scene": "SandBox questsscreen-questsscreen preview",
+      "DataState": "Explicit illustrative values and keyed list items; no live game state",
+      "StructureFile": "sandbox-quests.structure.json",
+      "StructureSha256": "df5f1de59a741c052fcb54575a2bded221b0f315eab3f272376a66b10f2bf3af",
+      "LayoutFile": "sandbox-quests.layout.json",
+      "LayoutSha256": "b38f1d1ee8215d1085f6ddada422137df56f38935ea42c701ff4640c4a988088",
+      "ReferencePng": null,
+      "ReferenceSha256": null
+    }
+  }
+}

@@ -7,6 +7,9 @@ namespace Bannerlord.XmlPreview.Behaviors.Bannerlord;
 /// <summary>Trusted executable rules ship with the adapter, never with mod XML.</summary>
 public static partial class BannerlordBehaviorRules
 {
+    // v1.5.7 replaced BoolStateChangerWidget with BoolStateChangerBrushWidget; the properties and state logic are the same.
+    private static readonly (string Type, string Suffix)[] BooleanStateTypes =
+        [("BoolStateChangerWidget", ""), ("BoolStateChangerBrushWidget", "-brush")];
     public static ImmutableArray<BehaviorRule> All { get; } = Build();
     private static ImmutableArray<BehaviorRule> Build()
     {
@@ -19,9 +22,12 @@ public static partial class BannerlordBehaviorRules
         Add("image.masked", BehaviorPhase.Instantiate, new(ExactType: "MaskedTextureWidget"), new ProviderImage(true));
         Add("image.tableau", BehaviorPhase.Instantiate, new(Capability: "runtime-tableau"), new RuntimeImage());
         Add("state.describe", BehaviorPhase.Describe, new(Capability: "preview-state"), new PreviewState());
-        Add("state.boolean", BehaviorPhase.Describe, new(TrustedBaseType: "BoolStateChangerWidget"), new BooleanState());
-        Add("state.boolean-container", BehaviorPhase.Instantiate, new(TrustedBaseType: "BoolStateChangerWidget"), new StaticContainer());
-        Add("state.boolean-connection", BehaviorPhase.Connect, new(TrustedBaseType: "BoolStateChangerWidget", Attribute: "TargetWidget"), new Connections([("TargetWidget", ConnectionRequirement.Required)]));
+        foreach (var (type, suffix) in BooleanStateTypes)
+        {
+            Add("state.boolean" + suffix, BehaviorPhase.Describe, new(TrustedBaseType: type), new BooleanState());
+            Add("state.boolean-container" + suffix, BehaviorPhase.Instantiate, new(TrustedBaseType: type), new StaticContainer());
+            Add("state.boolean-connection" + suffix, BehaviorPhase.Connect, new(TrustedBaseType: type, Attribute: "TargetWidget"), new Connections([("TargetWidget", ConnectionRequirement.Required)]));
+        }
         Add("inventory.tuple", BehaviorPhase.Describe, new(ExactType: "InventoryItemTupleWidget"), new InventoryTuple());
         Add("inventory.container", BehaviorPhase.Instantiate, new(ExactType: "InventoryItemTupleWidget"), new StaticContainer());
         Add("inventory.connections", BehaviorPhase.Connect, new(ExactType: "InventoryItemTupleWidget"), new Connections([
@@ -41,7 +47,9 @@ public static partial class BannerlordBehaviorRules
         Add("dropdown", BehaviorPhase.PrepareLayout, new(TrustedBaseType: "AnimatedDropdownWidget"), new Intent(LayoutIntent.Dropdown));
         Add("radial", BehaviorPhase.PrepareLayout, new(TrustedBaseType: "CircleLoadingAnimWidget"), new Intent(LayoutIntent.RadialChildren));
         Add("scroll.handle", BehaviorPhase.PrepareLayout, new(Capability: "scroll-handle"), new Intent(LayoutIntent.ScrollHandle));
-        Add("fill", BehaviorPhase.PrepareLayout, new(Attribute: "FillWidget"), new Intent(LayoutIntent.Fill));
+        Add("fill", BehaviorPhase.PrepareLayout, new(Attribute: "FillWidget"), new FillDirection());
+        Add("scroll.header.relevance", BehaviorPhase.Describe, new(ExactType: "ScrollablePanelFixedHeaderWidget"), new HeaderRelevance());
+        Add("scroll.pin", BehaviorPhase.PrepareLayout, new(ExactType: "ScrollablePanelFixedHeaderWidget"), new PinnedHeader());
         Add("sort", BehaviorPhase.Describe, new(Attribute: "SortVisualWidget"), new SortPresentation());
         Add("slider.connections", BehaviorPhase.Connect, new(TrustedBaseType: "SliderWidget"), new Connections([("Handle", ConnectionRequirement.Optional), ("Filler", ConnectionRequirement.Optional)]));
         Add("slider.range", BehaviorPhase.PrepareLayout, new(TrustedBaseType: "SliderWidget"), new RangeValue());
@@ -62,7 +70,8 @@ public static partial class BannerlordBehaviorRules
         AddPresentationRules(rules);
         // Scroll handling consumes final handle placement rather than being overwritten by it.
         var handle = new RuleId("bannerlord.scroll.handle");
-        rules = rules.Select(r => r.Id.Value == "bannerlord.scroll.layout" ? r with { After = [handle] } : r).ToList();
+        rules = rules.Select(r => r.Id.Value == "bannerlord.scroll.layout" ? r with { After = [handle] }
+            : r.Id.Value == "bannerlord.scroll.pin" ? r with { After = [new("bannerlord.scroll.layout")] } : r).ToList();
         rules = rules.Select(r => r.Id.Value is "bannerlord.inventory.tuple" or "bannerlord.inventory.value" or "bannerlord.state.boolean" or "bannerlord.sort"
             ? r with { Before = [new("bannerlord.state.describe")] } : r).ToList();
         return rules.ToImmutableArray();
@@ -252,8 +261,30 @@ public static partial class BannerlordBehaviorRules
     {
         private readonly LayoutIntent _intent = intent;
         public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
-            _intent == LayoutIntent.TargetState && (input.Widget.Type == "BoolStateChangerWidget" || input.Widget.TrustedBaseTypes.Contains("BoolStateChangerWidget"))
-                ? [] : [new LayoutContribution(_intent, Value: _intent == LayoutIntent.Fill && input.Widget.Type.Contains("Vertical", StringComparison.Ordinal) ? "Vertical" : null)];
+            _intent == LayoutIntent.TargetState && BooleanStateTypes.Any(t => input.Widget.Type == t.Type || input.Widget.TrustedBaseTypes.Contains(t.Type))
+                ? [] : [new LayoutContribution(_intent)];
+    }
+    /// <summary>Directional fill bars override the fill widget's alignment; a plain FillBarWidget keeps it.</summary>
+    private sealed class FillDirection : IBehaviorHandler
+    {
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input)
+        {
+            var vertical = input.Widget.Type.Contains("Vertical", StringComparison.Ordinal);
+            var horizontal = input.Widget.Type == "FillBarHorizontalWidget" || input.Widget.TrustedBaseTypes.Contains("FillBarHorizontalWidget");
+            var alignment = vertical ? Boolean(input, "IsDirectionUpward") ? "Bottom" : "Top"
+                : horizontal ? Boolean(input, "IsDirectionRightward") ? "Left" : "Right" : null;
+            return [new LayoutContribution(LayoutIntent.Fill, Axis: vertical ? "Vertical" : "Horizontal", Value: alignment)];
+        }
+    }
+    private sealed class HeaderRelevance : IBehaviorHandler
+    {
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
+            Boolean(input, "IsRelevant", true) ? [] : [new DescriptionContribution("IsVisible", "false")];
+    }
+    private sealed class PinnedHeader : IBehaviorHandler
+    {
+        public ImmutableArray<BehaviorContribution> Contribute(BehaviorInput input) =>
+            Boolean(input, "IsRelevant", true) ? [new LayoutContribution(LayoutIntent.PinHeader, Source: Reference(input, "FixedHeader"))] : [];
     }
     /// <summary>SortButtonWidget puts its SortVisualWidget into the brush state for CampaignUIHelper.SortState.</summary>
     private sealed class SortPresentation : IBehaviorHandler

@@ -97,7 +97,7 @@ public sealed class TpacAtlasStore(long capacityBytes = 128L * 1024 * 1024, long
             using (PreviewDiagnostics.MeasureCurrentPhase("Assets.DecodeRegion." + texture.Format))
                 image = TpacTextureReader.DecodeRegion(payload, texture.Width, texture.Height, texture.Format, x, y, width, height);
             DecodeCount++;
-            var blockSize = texture.Format.Equals("R8_UNORM", StringComparison.OrdinalIgnoreCase) ? 1 : 4;
+            var blockSize = TpacTextureReader.Block(texture.Format).Size;
             DecodedPixelCount += (long)((x + width + blockSize - 1) / blockSize - x / blockSize) * blockSize *
                 ((y + height + blockSize - 1) / blockSize - y / blockSize) * blockSize;
             FullAtlasPixelCount += (long)texture.Width * texture.Height;

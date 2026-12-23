@@ -5,6 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Bannerlord.XmlPreview.Adapters.Bannerlord;
 using Bannerlord.XmlPreview.Behaviors.Bannerlord;
+using Bannerlord.XmlPreview.Core.Behaviors;
 using Bannerlord.XmlPreview.Interfaces;
 using Bannerlord.XmlPreview.Models;
 using Bannerlord.XmlPreview.Models.Assets;
@@ -48,6 +49,23 @@ public sealed class PresentationBehaviorTests
             var (element, _) = Render(new WindowNode(Attributes("Window"), [rich, divider]), bindings: new Dictionary<string, string> { ["Label"] = text });
             Assert.All(Elements(element).Where(e => PreviewElementDebugProperties.GetDebugInfo(e)?.NodeName == "AutoHideRichTextWidget" ||
                 PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == "divider"), e => Assert.Equal(expected, e.Visibility));
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData("AutoHideTextWidget")]
+    [InlineData("AutoHideRichTextWidget")]
+    public void MissingHideIfEmptyTargetIsOptionalLikeTheGameNullCheck(string type)
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            var node = new RichTextWidgetNode(type, Attributes("Window > " + type, ("Text", "Title"), ("WidgetToHideIfEmpty", "..\\divider")), []);
+            var root = new WindowNode(Attributes("Window"), [node]);
+            var error = Assert.Throws<BehaviorGraphException>(() => Render(root));
+            Assert.Equal("MissingOptionalExplanation", error.Error.Code);
+            var (element, _) = Render(root, optional: new Dictionary<string, string> { ["Window > " + type + ":WidgetToHideIfEmpty"] = "The prefab declares no divider." });
+            Assert.Contains(Elements(element).OfType<TextBlock>(), t => t.Text == "Title");
             return 0;
         });
     }
@@ -257,7 +275,8 @@ public sealed class PresentationBehaviorTests
         foreach (var (key, value) in properties) result[key] = value;
         return result;
     }
-    private static (FrameworkElement, PreviewDiagnostics) Render(PrefabNode node, Assets? assets = null, IReadOnlyDictionary<string, string>? bindings = null)
+    private static (FrameworkElement, PreviewDiagnostics) Render(PrefabNode node, Assets? assets = null, IReadOnlyDictionary<string, string>? bindings = null,
+        IReadOnlyDictionary<string, string>? optional = null)
     {
         assets ??= new Assets();
         var diagnostics = new PreviewDiagnostics();
@@ -267,7 +286,8 @@ public sealed class PresentationBehaviorTests
         var document = new PrefabDocument("fixture.xml", node, new Dictionary<string, string>(), new HashSet<string>(), PrefabWidgetPropertyMap.Empty,
             new WidgetReferenceResolver().Resolve(node, diagnostics));
         var element = renderer.Render(document, diagnostics, new("fixture.xml", bindings ?? new Dictionary<string, string>(),
-            new Dictionary<string, IReadOnlyDictionary<string, string>>(), []) { PreviewSize = new(200, 120) });
+            new Dictionary<string, IReadOnlyDictionary<string, string>>(), [])
+            { PreviewSize = new(200, 120), OptionalConnectionExplanations = optional ?? new Dictionary<string, string>() });
         return (element, diagnostics);
     }
     private static IEnumerable<FrameworkElement> Elements(DependencyObject root)

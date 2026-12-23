@@ -1,0 +1,77 @@
+{
+  "SchemaVersion": 1,
+  "Id": "m3-banner-builder",
+  "PrefabIdentity": "modules/native/gui/prefabs/bannerbuilder/bannerbuilderscreen.xml",
+  "CaptureProfile": {
+    "Id": "m3-1920x1080-en-srgb",
+    "Width": 1920,
+    "Height": 1080,
+    "UiScale": 1,
+    "Language": "English",
+    "ColorSpace": "sRGB",
+    "Background": "#000000",
+    "CropRule": "FullFrame"
+  },
+  "Scene": "Scoped Native image-family acceptance",
+  "DataState": "Native image properties and brushes; deterministic Banner icon 101 supplied by Preview.Sprite, fixed arguments; Tableau explicitly runtime-only.",
+  "AssetModule": "SandBox",
+  "Bindings": {
+    "IsPersuading": "true"
+  },
+  "WidgetStates": {
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#1": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#2": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#3": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#4": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    },
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#5": {
+      "ImageId": "101",
+      "TextureProviderName": "Preview.Sprite",
+      "AdditionalArgs": "fixed-banner-101"
+    }
+  },
+  "Lists": {},
+  "KeyBoundsSelectors": [
+    "Window",
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#1",
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#2",
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#3",
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#4",
+    "Window > Widget > ListPanel[Id=BannerPreview] > MaskedTextureWidget#5",
+    "Window > Widget > BrushWidget[Id=LayersPanel] > ListPanel > ListPanel > ColorButtonWidget#1 > ImageWidget",
+    "Window > Widget > BrushWidget[Id=LayersPanel] > ListPanel > ListPanel > ColorButtonWidget#2 > ImageWidget",
+    "Window > Widget > BrushWidget[Id=LayersPanel] > BrushWidget#2 > ScrollablePanel[Id=ScrollablePanel] > Widget[Id=ClipRect] > ListPanel[Id=LayerControl] > ListPanel > ItemTemplate#1 > ButtonWidget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=LayersPanel] > BrushWidget#2 > ScrollbarWidget[Id=VerticalScrollbar] > ImageWidget[Id=VerticalScrollbarHandle]",
+    "Window > Widget > BrushWidget[Id=TransformPanel] > ListPanel > ListPanel#1 > Widget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=TransformPanel] > ListPanel > ListPanel#2 > Widget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=TransformPanel] > ListPanel > ListPanel#3 > Widget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=TransformPanel] > ListPanel > ListPanel#4 > Widget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=TransformPanel] > ListPanel > ListPanel#5 > Widget > ImageWidget",
+    "Window > Widget > BrushWidget[Id=LeftPanel] > BrushListPanel > BrushListPanel > BrushListPanel > Widget[Id=InnerPanel] > ScrollbarWidget[Id=VerticalScrollbar] > ImageWidget[Id=VerticalScrollbarHandle]",
+    "Window > Widget > BrushWidget > BrushWidget > NavigatableGridWidget[Id=PrimaryColorGrid] > ItemTemplate > ColorButtonWidget > ImageWidget",
+    "Window > Widget > ListPanel > ScrollbarWidget[Id=VerticalScrollbar] > ImageWidget[Id=VerticalScrollbarHandle]"
+  ],
+  "ExpectedWarnings": [],
+  "Masks": [],
+  "BoundsTolerance": 0,
+  "ScopeWidgetTypes": [
+    "ImageWidget",
+    "ImageIdentifierWidget",
+    "MaskedTextureWidget"
+  ]
+}

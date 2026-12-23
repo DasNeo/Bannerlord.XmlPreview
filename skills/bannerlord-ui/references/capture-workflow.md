@@ -4,7 +4,7 @@ This is the shared capture reference for the `bannerlord-ui` skill and the human
 
 ## Locate the renderer
 
-Use Windows x64 and an installed Bannerlord game. Documented game validation covers v1.4.7; other versions may differ. From [GitHub Releases](https://github.com/DasNeo/Bannerlord.XmlPreview/releases), extract a package containing `Bannerlord.XmlPreview.VisualRegression.Cli.exe`. Prefer self-contained for newcomers; framework-dependent requires .NET 10 Desktop Runtime x64. Keep the extracted files together. Check the actual executable with `--help`; older releases may lack it. The desktop executable opens prefabs but does not export PNG captures.
+Use Windows x64 and an installed Bannerlord game. Documented game validation covers v1.5.7; other versions may differ. From [GitHub Releases](https://github.com/DasNeo/Bannerlord.XmlPreview/releases), extract a package containing `Bannerlord.XmlPreview.VisualRegression.Cli.exe`. Prefer self-contained for newcomers; framework-dependent requires .NET 10 Desktop Runtime x64. Keep the extracted files together. Check the actual executable with `--help`; older releases may lack it. The desktop executable opens prefabs but does not export PNG captures.
 
 For a source checkout with .NET 10 SDK, build from the repository root:
 

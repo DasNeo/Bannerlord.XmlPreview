@@ -19,7 +19,7 @@ public static partial class BannerlordBehaviorRules
             new(TrustedBaseType: "BoolBrushChangerBrushWidget", Attribute: "TargetWidget"), new Connections([("TargetWidget", ConnectionRequirement.Required)])));
         foreach (var type in new[] { "AutoHideTextWidget", "AutoHideRichTextWidget" })
             rules.Add(new(new("bannerlord.text.empty-connection." + type), BehaviorPhase.Connect, new(TrustedBaseType: type, Attribute: "WidgetToHideIfEmpty"),
-                new Connections([("WidgetToHideIfEmpty", ConnectionRequirement.Required)])));
+                new Connections([("WidgetToHideIfEmpty", ConnectionRequirement.Optional)])));
         Describe("brush.selected", "SelectedStateBrushWidget", new SelectedBrush());
         Describe("brush.material", "CraftingMaterialVisualBrushWidget", new MaterialBrush());
         Describe("brush.icon", "IconBrushWidget", new LayerSelection(true));

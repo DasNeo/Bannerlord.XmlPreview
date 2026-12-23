@@ -84,6 +84,7 @@ public sealed class ImageAssetTests
     [InlineData("BC4", "FF00000000000000", 255, 0, 0, 255)]
     [InlineData("BC7", "40000000000000000000000000000000", 0, 0, 0, 0)]
     [InlineData("R8_UNORM", "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF", 255, 255, 255, 255)]
+    [InlineData("R8G8B8A8_UNORM", "FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080FF804080", 128, 64, 32, 128)]
     public void KnownBlocksVerifyChannelsAndPremultipliedAlpha(string format, string hex, int r, int g, int b, int a)
     {
         var image = TpacTextureReader.Decode(Convert.FromHexString(hex), 4, 4, format);

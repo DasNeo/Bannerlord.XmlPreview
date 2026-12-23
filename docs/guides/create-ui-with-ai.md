@@ -77,7 +77,7 @@ The remaining sections are the detailed reference for you and your agent. The fi
 
 **Both release packages include the rendering CLI alongside the desktop application.** Extract the whole ZIP and keep the files together. Run `Bannerlord.XmlPreview.VisualRegression.Cli.exe` for automatic PNG capture. The desktop application's `--prefab` and `--diagnostics-out` options can open a prefab and export Diagnostics, but do not export a preview PNG. Older releases may lack the rendering CLI; use a release that includes it or build from source as described below.
 
-The documented game validation covers Bannerlord v1.4.7. Other versions may produce different results.
+The documented game validation covers Bannerlord v1.5.7. Other versions may produce different results.
 
 ## 1. Give the agent a design brief
 
@@ -153,4 +153,4 @@ Have the agent explain which ViewModel properties, list items, and commands the 
 
 Custom executable Code Widgets appear as labeled placeholders because the preview does not execute third-party mod code. Portraits, banners, and scene-dependent images may also remain Partial without suitable scenario inputs. Resolve those checks in game. A successful capture does not establish pixel-perfect agreement with Bannerlord or prove that game-side actions work.
 
-Once you have a reviewed design, you can add regression comparisons to catch unintended changes. See the [Visual Regression workflow](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/main/test-data/visual-regression/README.md) for Structure Only checks and optional calibrated in-game image comparisons. Baseline Acceptance is a separate, explicit step; routine design captures do not update accepted expectations.
+Once you have a reviewed design, you can add regression comparisons to catch unintended changes. See the [Visual Regression workflow](https://github.com/DasNeo/Bannerlord.XmlPreview/blob/master/test-data/visual-regression/README.md) for Structure Only checks and optional calibrated in-game image comparisons. Baseline Acceptance is a separate, explicit step; routine design captures do not update accepted expectations.

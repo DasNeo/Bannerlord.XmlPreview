@@ -95,6 +95,30 @@ public sealed class ImageBehaviorTests
         });
     }
 
+    [Fact]
+    public void TransparentBrushMarginDoesNotMoveChildren()
+    {
+        SnapshotCaptureTests.Sta(() =>
+        {
+            // Only the middle row is opaque, so the brush starts with a transparent margin of a third of its height.
+            var pixels = new byte[4 * 3 * 4];
+            Array.Fill(pixels, (byte)255, 4 * 4, 4 * 4);
+            var source = BitmapSource.Create(4, 3, 96, 96, PixelFormats.Bgra32, null, pixels, 16);
+            source.Freeze();
+            Dictionary<string, string> Attributes(string path, string width, string height) => new()
+            {
+                [PrefabVisualTreeHelper.DebugWidgetPathAttributeName] = path,
+                ["WidthSizePolicy"] = "Fixed", ["HeightSizePolicy"] = "Fixed", ["SuggestedWidth"] = width, ["SuggestedHeight"] = height
+            };
+            var child = new WidgetNode(new Dictionary<string, string>(Attributes("Window > BrushWidget > Widget", "10", "4")) { ["Id"] = "child" }, []);
+            var parent = new BrushWidgetNode(new Dictionary<string, string>(Attributes("Window > BrushWidget", "40", "30")) { ["Brush"] = "tinted|source||1|1" }, [child]);
+            var (root, _) = Render(new Images { SourceImage = source }, parent, new Size(40, 30));
+            var visual = Elements(root).Single(e => PreviewElementDebugProperties.GetDebugInfo(e)?.GetAttributeDisplayValue("Id") == "child");
+            Assert.Equal(new Point(0, 0), visual.TransformToAncestor(root).Transform(new Point(0, 0)));
+            return 0;
+        });
+    }
+
     [Theory]
     [InlineData("CoverChildren", "Fixed")]
     [InlineData("Fixed", "CoverChildren")]

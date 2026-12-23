@@ -173,7 +173,7 @@ public sealed class BannerlordAssetCatalog : IAssetCatalog
                 failure = ImageFailureKind.AbsentPixelData;
                 if (texture.Payload is null) throw new InvalidDataException("Texture has no pixel payload.");
                 failure = ImageFailureKind.UnsupportedFormat;
-                if (texture.Format is not ("BC7" or "DXT1" or "DXT5" or "BC4" or "R8_UNORM")) throw new NotSupportedException($"Unsupported texture format '{texture.Format}'.");
+                _ = TpacTextureReader.Block(texture.Format); // Rejects formats the reader cannot decode.
                 var crop = sprite is null ? new SpritePartDefinition(name, package, "", 0, 0, 0, texture.Width, texture.Height) :
                     new SpritePartDefinition(sprite.SpritePartName, sprite.SourcePath, sprite.CategoryName, sprite.SheetId, sprite.SheetX, sprite.SheetY, sprite.Width, sprite.Height);
                 failure = ImageFailureKind.InvalidCrop;

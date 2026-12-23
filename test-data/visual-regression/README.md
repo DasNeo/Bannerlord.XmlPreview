@@ -1,18 +1,19 @@
 # Visual Regression fixtures and reference expectations
 
-Required validation consists of all nine portable and installed-game Structure Only passes plus focused correctness tests for layout, state, bindings, lists and asset metrics. In-game screenshot capture, calibration and Full comparison are optional. The installed source release is Native `v1.4.7`, read from `Modules/Native/SubModule.xml`. Reference metadata pins the game-release key and module version to `v1.4.7` and records each Capture Profile.
+Required validation consists of all nine portable and installed-game Structure Only passes plus focused correctness tests for layout, state, bindings, lists and asset metrics. In-game screenshot capture, calibration and Full comparison are optional. The installed source release is Native `v1.5.7`, read from `Modules/Native/SubModule.xml`. Reference metadata pins the game-release key and module version to `v1.5.7` and records each Capture Profile.
 
 ## Repository contents
 
 The directories below are relative to `test-data/visual-regression/`. The implementation is in `src/Bannerlord.XmlPreview.VisualRegression/` and `src/Bannerlord.XmlPreview.VisualRegression.Cli/`; automated tests are in `tests/Bannerlord.XmlPreview.VisualRegression.Tests/`. See the [repository layout](../../CONTRIBUTING.md#repository-layout) for the complete project structure.
 
-- `scenarios/`: version-1 scenarios for the installed Native prefabs. Every binding has an explicit value. Every template list contains one item with a stable `__key`. Scene, data state, root selector and exact Expected Warnings are recorded.
-- `native-baselines/`: normalized structure and Key Bounds expectations for the current renderer and installed assets. PNG entries and global Pixel Tolerance are deliberately absent. These expectations establish a regression starting point; they do not certify matching in-game structure or pixels.
+- `v1.5.7-scenarios/`, `v1.5.7-native-baselines/`, `v1.5.7-image-baselines/`, and `v1.5.7-sandbox-baselines/`: the current installed-game suite: nine Native cases, two scoped image cases and four SandBox cases. Mods are excluded because they change independently of the game. The [native package README](v1.5.7-native-baselines/README.md) records what changed.
+- `scenarios/`: historical v1.4.7 version-1-schema scenarios for the installed Native prefabs. Every binding has an explicit value. Every template list contains one item with a stable `__key`. Scene, data state, root selector and exact Expected Warnings are recorded.
+- `native-baselines/`: historical v1.4.7 normalized structure and Key Bounds expectations for the renderer and assets at that time. PNG entries and global Pixel Tolerance are deliberately absent. These expectations establish a regression starting point; they do not certify matching in-game structure or pixels.
 - `corpus/`: compressed, expanded prefab model data, resolved properties and references, brush/sprite metadata, original source SHA-256 and module version. No game DLLs or reference PNGs are included. The corpus was exported from the installed Native prefabs through the production loader; includes and templates have already been resolved. It is an input fixture, not a recorded render outcome.
-- `m3-portable-scenarios/` and `textwidget-portable-baselines/`: the current nine-case portable suite used by the validation script and CI. Core renders archived model and asset metadata; sprite pixels are transparent dimension-preserving stand-ins. This profile supports only Structure Only. Bounds allow 0.5 pixels for Windows font measurement rounding; the native profile uses zero tolerance.
-- `portable-scenarios/`, `portable-baselines/`, `m2-portable-baselines/`, `m3-portable-baselines/`, `issue-6-portable-baselines/`, and `presentation-portable-baselines/`: historical immutable inputs and expectations retained for comparison. Package READMEs explain accepted changes; use the current script defaults for routine validation.
-- `m3-scenarios/`, `m3-native-baselines/`, and `m3-mod-baselines/`: installed image-family cases, described in the [image scenario guide](m3-scenarios/README.md).
-- `issue-11-native-baselines/`: current installed Native image-family expectations, with the reviewed conversation margin correction. The original M3 package remains immutable.
+- `m3-portable-scenarios/` and `layout-portable-baselines/`: the current nine-case portable suite used by the validation script and CI. Core renders archived model and asset metadata; sprite pixels are transparent dimension-preserving stand-ins. This profile supports only Structure Only. Bounds allow 0.5 pixels for Windows font measurement rounding; the native profile uses zero tolerance.
+- `portable-scenarios/`, `portable-baselines/`, `m2-portable-baselines/`, `m3-portable-baselines/`, `issue-6-portable-baselines/`, `presentation-portable-baselines/`, and `textwidget-portable-baselines/`: historical immutable inputs and expectations retained for comparison. Package READMEs explain accepted changes; use the current script defaults for routine validation.
+- `m3-scenarios/`, `m3-native-baselines/`, and `m3-mod-baselines/`: historical v1.4.7 installed image-family cases, described in the [image scenario guide](m3-scenarios/README.md).
+- `issue-11-native-baselines/`: historical v1.4.7 installed Native image-family expectations, with the reviewed conversation margin correction. The original M3 package remains immutable.
 
 `.gitattributes` fixes JSON to LF. Scenario hashes use the loaded text encoded as UTF-8 without a BOM, with CRLF normalized to LF; all other whitespace and JSON values remain significant. Capture, comparison, acceptance and calibration share this contract. The text is read once so editing a scenario during capture cannot associate old rendering with a new scenario hash. Snapshot and image hashes still use exact file bytes. To inspect a corpus, decompress its `.json.gz` file with a gzip reader. `--archive-fixtures <directory>` on an installed-game capture explicitly creates refreshed corpus inputs; it never accepts baselines.
 
@@ -47,7 +48,7 @@ Generate a preview image automatically for occasional inspection of fonts, color
 
 ```powershell
 $cli = 'src/Bannerlord.XmlPreview.VisualRegression.Cli/bin/Debug/net10.0-windows/Bannerlord.XmlPreview.VisualRegression.Cli.dll'
-dotnet $cli capture --scenario test-data/visual-regression/scenarios/options.json --metadata test-data/visual-regression/native-baselines --output C:/temp/options-review --bannerlord-root $game --mode Full
+dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-native-baselines --output C:/temp/options-review --bannerlord-root $game --mode Full
 ```
 
 This writes `actual.png` and structural artifacts without reading a screenshot package, calibrating, comparing or accepting references. It returns success only for a complete capture. The preview image is review evidence, not an in-game reference or a visual-fidelity certification.
@@ -67,7 +68,7 @@ From the repository root, place them under `artifacts/m1/references/samples/<cas
 ```powershell
 $references = 'artifacts/m1/references'
 $cli = 'src/Bannerlord.XmlPreview.VisualRegression.Cli/bin/Debug/net10.0-windows/Bannerlord.XmlPreview.VisualRegression.Cli.dll'
-dotnet $cli calibrate --samples "$references/samples" --scenarios test-data/visual-regression/scenarios --output "$references/calibration.json"
+dotnet $cli calibrate --samples "$references/samples" --scenarios test-data/visual-regression/v1.5.7-scenarios --output "$references/calibration.json"
 ```
 
 Calibration examines all ten pairs per case, applies documented scenario masks, records sample and scenario hashes, and measures maximum internal channel variation. It chooses a channel threshold one level above the greatest measured variation and a differing-pixel proportion of 0.0001. A pixel differs when any channel exceeds the threshold; the denominator excludes the union of masked pixels. Maximum observed channel difference and differing proportion are both reported. Unstable samples at variation 254 or greater are rejected. A scenario override needs a written calibration reason. No global Native tolerance has been calibrated yet.
@@ -77,8 +78,8 @@ If the captured game scene requires different scenario data, update that scenari
 ## Explicit acceptance into a new package
 
 ```powershell
-dotnet $cli capture --scenario test-data/visual-regression/scenarios/options.json --metadata test-data/visual-regression/native-baselines --output C:/temp/options-candidate --bannerlord-root $game --mode Full
-dotnet $cli accept --scenario test-data/visual-regression/scenarios/options.json --candidate C:/temp/options-candidate --metadata test-data/visual-regression/native-baselines --destination "$references/metadata-v1" --reference "$references/samples/options/1.png" --package-destination "$references/png-v1" --calibration "$references/calibration.json"
+dotnet $cli capture --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --metadata test-data/visual-regression/v1.5.7-native-baselines --output C:/temp/options-candidate --bannerlord-root $game --mode Full
+dotnet $cli accept --scenario test-data/visual-regression/v1.5.7-scenarios/options.json --candidate C:/temp/options-candidate --metadata test-data/visual-regression/v1.5.7-native-baselines --destination "$references/metadata-v1" --reference "$references/samples/options/1.png" --package-destination "$references/png-v1" --calibration "$references/calibration.json"
 ```
 
 Acceptance requires a complete capture matching scenario metadata, exact Expected Warnings and capture hashes. It identifies the in-game reference, actual, diff, overlay, metrics and masked count. It copies the chosen in-game PNG, records its hash with the scenario and snapshot hashes, and publishes a new immutable manifest. It never replaces a screenshot with the renderer's actual PNG or overwrites a package. The selected PNG must be one of the five calibrated samples for that case. Pure Structure Only acceptance is permitted without PNGs, but cannot silently discard an existing PNG package.

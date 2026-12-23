@@ -15,10 +15,13 @@ namespace Bannerlord.XmlPreview.VisualRegression.Tests;
 public sealed class BehaviorRenderTests
 {
     [Theory]
-    [InlineData(false, false, 12, 10)]
-    [InlineData(false, true, 12, 6)]
-    [InlineData(true, true, 20, 10)]
-    public void BooleanStateSelectsVisualGeometryBeforeLayoutAndPropagatesOnlyWhenRequested(bool flag, bool includeChildren, double targetWidth, double childWidth)
+    [InlineData("BoolStateChangerWidget", false, false, 12, 10)]
+    [InlineData("BoolStateChangerWidget", false, true, 12, 6)]
+    [InlineData("BoolStateChangerWidget", true, true, 20, 10)]
+    [InlineData("BoolStateChangerBrushWidget", false, false, 12, 10)]
+    [InlineData("BoolStateChangerBrushWidget", false, true, 12, 6)]
+    [InlineData("BoolStateChangerBrushWidget", true, true, 20, 10)]
+    public void BooleanStateSelectsVisualGeometryBeforeLayoutAndPropagatesOnlyWhenRequested(string type, bool flag, bool includeChildren, double targetWidth, double childWidth)
     {
         SnapshotCaptureTests.Sta(() =>
         {
@@ -30,7 +33,7 @@ public sealed class BehaviorRenderTests
             }.ToImmutableDictionary());
             const string path = "Widget[Id=target]";
             var child = new WidgetNode(Attributes(path + " > Widget[Id=child]", ("Id", "child")), []).WithVisualDefinition(Definition("10", "6"));
-            var changer = new BrushWidgetNode("BoolStateChangerWidget", Attributes(path + " > BoolStateChangerWidget", ("TargetWidget", "..\\."),
+            var changer = new BrushWidgetNode(type, Attributes(path + " > " + type, ("TargetWidget", "..\\."),
                 ("BooleanCheck", "@Flag"), ("TrueState", "Active"), ("FalseState", "Passive"), ("IncludeChildren", includeChildren.ToString())), []);
             var target = new WidgetNode(Attributes(path, ("Id", "target")), [child, changer]).WithVisualDefinition(Definition("20", "12"));
             var diagnostics = new PreviewDiagnostics();
@@ -46,12 +49,14 @@ public sealed class BehaviorRenderTests
         });
     }
 
-    [Fact]
-    public void BooleanStateMissingDeclaredTargetFailsBeforeMaterialization()
+    [Theory]
+    [InlineData("BoolStateChangerWidget")]
+    [InlineData("BoolStateChangerBrushWidget")]
+    public void BooleanStateMissingDeclaredTargetFailsBeforeMaterialization(string type)
     {
         SnapshotCaptureTests.Sta(() =>
         {
-            var node = new MustNotRenderNode("BoolStateChangerWidget", Attributes("BoolStateChangerWidget", ("TargetWidget", "missing"), ("TrueState", "Active"), ("FalseState", "Passive")));
+            var node = new MustNotRenderNode(type, Attributes(type, ("TargetWidget", "missing"), ("TrueState", "Active"), ("FalseState", "Passive")));
             var renderer = SnapshotCaptureTests.Renderer(new SnapshotCaptureTests.EmptyData(), new BannerlordBehaviorRuleProvider());
             Assert.Equal("MissingRequiredConnection", Assert.Throws<BehaviorGraphException>(() => renderer.Render(Document(node), new PreviewDiagnostics(), Options())).Error.Code);
             Assert.False(node.Rendered);
